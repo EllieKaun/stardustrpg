@@ -141,6 +141,7 @@ function applyDamage(value, big = false) {
     value -= absorbed
 
     hp -= value
+    if (hp <= 0) { arcadeTryRevive(id) }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)
     }

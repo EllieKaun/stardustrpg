@@ -42,8 +42,23 @@ function battleEndDelayed(outcome) {
         stepDo(function(ctx) {
             var battleOutcome = ctx.outcome
             with (Battle) {
-                if (battleOutcome == BattleOutcome.Win) { grantBattleRewards() }
-                else { changeBattleState(BattleStates.GameOver) }
+                if (battleOutcome == BattleOutcome.Win) {
+                    var onWin = encounterHook("onWin")
+                    if (onWin != undefined) {
+                        changeBattleState(BattleStates.Victory)
+                        onWin()
+                    } else {
+                        grantBattleRewards()
+                    }
+                } else {
+                    var onLose = encounterHook("onLose")
+                    if (onLose != undefined) {
+                        changeBattleState(BattleStates.GameOver)
+                        onLose()
+                    } else {
+                        changeBattleState(BattleStates.GameOver)
+                    }
+                }
             }
         })
     ], { outcome: outcome })

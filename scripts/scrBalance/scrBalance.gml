@@ -82,6 +82,22 @@
 #macro AI_PUPPET_VALUE 8
 #macro AI_BOSS_SUMMON_HP_FRACTION 0.3
 
+// Аркадный режим
+#macro ARCADE_SAVE_FILE "arcade_mode.json"
+#macro ARCADE_META_FILE "arcade_meta.json"
+#macro ARCADE_TOTAL_BATTLES 40
+#macro ARCADE_IGNITE_EVERY 10
+#macro ARCADE_START_SLOTS 5
+#macro ARCADE_ENERGY_PER_TURN 2
+#macro ARCADE_POSTBATTLE_RESTORE 0.20
+#macro ARCADE_REVIVE_HP 0.5
+#macro ARCADE_ENEMY_CARDS 6
+#macro ARCADE_DIFFICULTY_PER_BATTLE 3
+#macro ARCADE_HIGH_REWARD_CHANCE 0.2
+#macro ARCADE_FULLRESTORE_WEIGHT 1
+#macro ARCADE_COMMON_WEIGHT 3
+#macro ARCADE_STAT_STEP { maxHp: 10, maxMana: 10, strength: 1, intelligence: 1, guts: 1, aura: 1 }
+
 function cardBalance() {
     return {
         instantHeal: [15, 25, 35, HEAL_FULL],
@@ -226,7 +242,7 @@ function battleDifficulty(zoneId = undefined) {
                             var base = (level >= 50) ? 0.4 : ((level >= 25) ? 0.2 : 0)
                             return clamp(base + nightValue() * 0.2, 0, 1)
                         },
-                        statMult: { strength: 5, hp: 3, maxHp: 3 },
+                        statMult: { strength: 3, intelligence: 3, hp: 3, maxHp: 3 },
                         mark: "isIgnited",
                         chanceField: "igniteEffectChance",
                         effectChance: 0.1,

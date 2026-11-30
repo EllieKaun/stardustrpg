@@ -185,6 +185,7 @@ function initBattleStates() {
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.OnEnter] = method(self, function() {
+        if (encounterHook("onWin") != undefined) { return }
         var pick = method(self, function(card) {
             unlockCard(card.cardRef.id, card.cardRef.rarity, 1)
             analyticsReward(card.cardRef.id, card.cardRef.rarity, "battle")
@@ -198,6 +199,7 @@ function initBattleStates() {
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.OnEnter] = method(self, function() {
+        if (encounterHook("onLose") != undefined) { return }
         var lostGold = loseDefeatGold()
         analyticsDefeat() // аналитика: поражение в бою
         var retry = method(self, function() { retryBattle() })

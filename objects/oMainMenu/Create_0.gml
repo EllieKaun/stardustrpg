@@ -54,6 +54,10 @@ buildMainMenu = function() {
         }
     }))
     array_push(items, new MenuItem(loc("menu.album"), noone, noone, function(it) { openAlbum() }))
+    if (file_exists(ARCADE_SAVE_FILE)) {
+        array_push(items, new MenuItem(loc("menu.arcadeContinue"), noone, noone, function(it) { arcadeResumeRun() }))
+    }
+    array_push(items, new MenuItem(loc("menu.arcade"), noone, noone, function(it) { arcadeOpenCharacterSelect() }))
     array_push(items, new MenuItem(loc("menu.settings"), noone, noone, function(it) { openSettings() }))
     array_push(items, new MenuItem(loc("menu.quit"), noone, noone, function(it) { game_end() }))
     return new Menu(items, menuConfig)

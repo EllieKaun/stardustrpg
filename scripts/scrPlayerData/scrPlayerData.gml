@@ -188,8 +188,9 @@ function storyMarkSeen(flagName) {
 function playerDataSave() {
     var stringPlayerData = json_stringify(global.playerData)
     var bufPlayerData = buffer_create(string_byte_length(stringPlayerData) + 1, buffer_fixed, 1)
+    var saveFile = (variable_global_exists("arcadeActive") && global.arcadeActive) ? ARCADE_SAVE_FILE : PLAYER_SAVE_FILE
     buffer_write(bufPlayerData, buffer_string, stringPlayerData)
-    buffer_save(bufPlayerData, PLAYER_SAVE_FILE)
+    buffer_save(bufPlayerData, saveFile)
     buffer_delete(bufPlayerData)
 }
 
