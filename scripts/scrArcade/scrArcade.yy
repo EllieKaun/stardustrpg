@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scrArcade",
   "parent":{
-    "name":"BattleLogic",
-    "path":"folders/BattleDomain/Scripts/BattleLogic.yy",
+    "name":"Arcade",
+    "path":"folders/BattleDomain/Modes/Arcade.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

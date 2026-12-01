@@ -1,3 +1,4 @@
+enum ArcadeButton { Cards, Next, Exit }
 enum ArcadeState { Resume, Intermission, Launch, Won, Lost }
 
 // Правила боя в аркаде
@@ -87,6 +88,7 @@ function arcadeEnterContext() {
     global.playerData.tutorialDone = true
     global.playerData.deckTutorialDone = true
     global.playerData.party = [arcadeData().arcade.character]
+    global.playerData.collectibleIds = arcadeCardIds()
     global.activeSaveFile = ARCADE_SAVE_FILE
     global.arcadeActive = true
     var modalOpened = global.uiModal
@@ -423,6 +425,21 @@ function arcadeAfterReward() {
     returnToOverworld()
 }
 
+// Карты, доступные в забеге
+function arcadeCardIds() {
+    var excluded = [global.CardId.resurrection] // герой один, поднимать некого
+    var ids = []
+    var allIds = allCardIds()
+    for (var cardIndex = 0; cardIndex < array_length(allIds); cardIndex++) {
+        if (!array_contains(excluded, allIds[cardIndex])) { array_push(ids, allIds[cardIndex]) }
+    }
+    return ids
+}
+
+function arcadeRewardPool() {
+    return { ids: arcadeCardIds(), rarities: zoneContent().rewardRarities }
+}
+
 function arcadeCommonReward(kind) {
     switch (kind) {
         case "stat":
@@ -441,7 +458,7 @@ function arcadeCommonReward(kind) {
                 arcadeData().arcade.hero.mana = arcadeHeroMaxMana()
             })}
         default:
-            var cardRef = rollOneReward(forestRewardPool())
+            var cardRef = rollOneReward(arcadeRewardPool())
             var cardCard = cardFromRef(cardRef)
             var cardLabel = (cardCard != undefined) ? cardDisplayName(cardCard) : loc("arcade.randomCard")
             return { label: cardLabel, apply: method({ ref: cardRef }, function() {
@@ -491,8 +508,8 @@ function arcadeRaiseLowestCard() {
     var bestRarity = 99
     for (var i = 0; i < array_length(deck.cards); i++) {
         var card = deck.cards[i]
-        if (!cardCanVaryRarity(c.id)) { continue }
-        if (c.rarity < bestRarity) { 
+        if (!cardCanVaryRarity(card.id)) { continue }
+        if (card.rarity < bestRarity) { 
             bestRarity = card.rarity
             bestSlot = card.slot
         }
@@ -517,7 +534,7 @@ function arcadeRaiseDeckRarity() {
 function arcadeStartBattle() {
     var a = arcadeData().arcade
     var index = a.battleIndex
-    var enc = makeEncounter(arcadeEnemyCreators(index), forestRewardPool())
+    var enc = makeEncounter(arcadeEnemyCreators(index), arcadeRewardPool())
     enc.mode = new ArcadeBattleMode(index)
     enc.canFlee = false
     enc.ignited = arcadeIsIgniteBattle(index)

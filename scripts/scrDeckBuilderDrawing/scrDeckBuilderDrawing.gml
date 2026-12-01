@@ -18,7 +18,7 @@ function Slot(initialState, initialCard = undefined) constructor {
     addable = true // можно ли добавить эту карту в деку
     dragging = false // перетаскиваемая карта
     fixed = false
-    isNew = false // новая карта: белая обводка + подпись NEW
+    isNew = false // новая карта: подпись NEW
 }
 
 function slotAt(panel, guiX, guiY) {
@@ -599,7 +599,7 @@ function Panel(config) constructor {
                     }
                     if (!slot.dragging) {
                         drawSlotOverlays(slot, slotRect)
-                        if (slot.isNew) { drawSlotNewMarker(slotRect) }
+                        if (slot.isNew) { drawSlotNewMarker(slot.card, slotRect) }
                     }
                     break
             }
@@ -705,11 +705,15 @@ function drawCard(card, cardX, cardY, cardW, cardH, isSelected = false, alpha = 
     drawCardFace(card, cardX + cardW * 0.5, cardY + cardH * 0.5, cardW, cardH, 0, 1, alpha, isSelected, tint)
 }
 
-// белая обводка слота и подпись NEW для новых карт (для аркадного режима)
-function drawSlotNewMarker(rect) {
-    var thickness = max(1, rect.sh * 0.03)
-    drawStretchedOutline(EmptyCard, rect.sx, rect.sy, rect.sw, rect.sh, c_white, thickness)
-
+// подпись NEW для новых карт (для аркадного режима)
+function drawSlotNewMarker(card, rect) {
+    var token = (card.energy >= 2) ? sprCostTwoEnergy : sprCostEnergy
+    var scaleX = rect.sw / sprite_get_width(card.cardBaseSpr)
+    var scaleY = rect.sh / sprite_get_height(card.cardBaseSpr)
+    var tokenLeft = sprite_get_bbox_left(token) - sprite_get_xoffset(token)
+    var tokenBottom = sprite_get_bbox_bottom(token) + 1 - sprite_get_yoffset(token) - CARD_COST_TOKEN_RAISE_PX
+    var labelX = rect.sx + rect.sw / 2 + (tokenLeft + 4) * scaleX
+    var labelY = rect.sy + rect.sh / 2 + (tokenBottom + 2) * scaleY
     var prevFont = draw_get_font()
     var prevHalign = draw_get_halign()
     var prevValign = draw_get_valign()
@@ -717,7 +721,7 @@ function drawSlotNewMarker(rect) {
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)
     draw_set_color(c_white)
-    drawUiTextOutline(rect.sx + rect.sw * 0.06, rect.sy + rect.sh * 0.3, loc("deck.newBadge"), rect.sh * 0.16, c_black, 2)
+    drawUiTextOutline(labelX, labelY, loc("deck.newBadge"), rect.sh * 0.16, c_black, 2)
     draw_set_halign(prevHalign)
     draw_set_valign(prevValign)
     draw_set_font(prevFont)

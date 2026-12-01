@@ -29,18 +29,42 @@ changeArcadeState = function(newState) {
     }
 }
 
-intermissionButtonRects = function() {
+intermissionButtons = function() {
     var guiWidth = display_get_gui_width()
     var guiHeight = display_get_gui_height()
     var buttonWidth = guiWidth * 0.26
     var buttonHeight = guiHeight * 0.12
-    var gap = buttonWidth * 0.04
-    var totalWidth = buttonWidth * 2 + gap
-    var left = (guiWidth - totalWidth) / 2
-    var buttonY = guiHeight * 0.7
-    return {
-        cards: { x: left, y: buttonY, w: buttonWidth, h: buttonHeight },
-        next:{ x: left + buttonWidth + gap, y: buttonY, w: buttonWidth, h: buttonHeight }
+    var gap = guiHeight * 0.02
+    var centerX = guiWidth / 2
+    var topY = guiHeight * 0.7
+    var bottomY = topY + buttonHeight + gap
+    return [
+        { action: ArcadeButton.Cards, label: loc("arcade.btnCards"), enabled: true,
+          x: centerX - gap / 2 - buttonWidth, y: topY, w: buttonWidth, h: buttonHeight },
+        { action: ArcadeButton.Next, label: loc("arcade.btnNextBattle"), enabled: arcadeDeckValid(),
+          x: centerX + gap / 2, y: topY, w: buttonWidth, h: buttonHeight },
+        { action: ArcadeButton.Exit, label: loc("arcade.btnExit"), enabled: true,
+          x: centerX - buttonWidth / 2, y: bottomY, w: buttonWidth, h: buttonHeight }
+    ]
+}
+
+openArcadeDeck = function() {
+    if (!instance_exists(oDeckBuilder)) { return }
+    oDeckBuilder.editingCharacter = arcadeData().arcade.character
+    oDeckBuilder.openBuilder()
+}
+
+pressIntermissionButton = function(action) {
+    switch (action) {
+        case ArcadeButton.Cards:
+            openArcadeDeck()
+        break
+        case ArcadeButton.Next:
+            changeArcadeState(ArcadeState.Launch)
+        break
+        case ArcadeButton.Exit:
+            arcadeExitToMenu()
+        break
     }
 }
 

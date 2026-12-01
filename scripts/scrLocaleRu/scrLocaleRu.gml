@@ -61,6 +61,7 @@ function locDefineRu() {
     translations[$ "arcade.hint"] = "Tab — колода, Пробел — в бой, Esc — выход"
     translations[$ "arcade.btnCards"] = "Карты"
     translations[$ "arcade.btnNextBattle"] = "Следующий бой"
+    translations[$ "arcade.btnExit"] = "Выйти"
     translations[$ "arcade.deckTooSmall"] = "В колоде должно быть не меньше 5 карт"
     translations[$ "arcade.highRewardTitle"] = "Выбери редкую награду"
     translations[$ "deck.newBadge"] = "NEW"

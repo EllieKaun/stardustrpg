@@ -180,6 +180,17 @@ function cardRegistryInit() {
                 CardSet.Forest)
 }
 
+// Все карты игры, кроме недоделанных
+function allCardIds() {
+    var unfinished = [global.CardId.bossClone] // клонирование не реализовано
+    var ids = []
+    var registered = variable_struct_get_names(global.cardRegistry)
+    for (var cardIndex = 0; cardIndex < array_length(registered); cardIndex++) {
+        if (!array_contains(unfinished, registered[cardIndex])) { array_push(ids, registered[cardIndex]) }
+    }
+    return ids
+}
+
 // Проверка существования карты по ид (чекает регистратор)
 function cardExists(cardIdentifier) {
     return variable_struct_exists(global.cardRegistry, cardIdentifier)

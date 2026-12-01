@@ -10,8 +10,8 @@
   "name":"oArcade",
   "overriddenProperties":[],
   "parent":{
-    "name":"Objects",
-    "path":"folders/Overworld/Objects.yy",
+    "name":"Arcade",
+    "path":"folders/BattleDomain/Modes/Arcade.yy",
   },
   "parentObjectId":null,
   "persistent":false,

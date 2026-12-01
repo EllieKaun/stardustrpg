@@ -61,6 +61,7 @@ function locDefineEn() {
     translations[$ "arcade.hint"] = "Tab - deck, Space - fight, Esc - exit"
     translations[$ "arcade.btnCards"] = "Cards"
     translations[$ "arcade.btnNextBattle"] = "Next Battle"
+    translations[$ "arcade.btnExit"] = "Exit"
     translations[$ "arcade.deckTooSmall"] = "Your deck needs at least 5 cards"
     translations[$ "arcade.highRewardTitle"] = "Choose a rare reward"
     translations[$ "deck.newBadge"] = "NEW"

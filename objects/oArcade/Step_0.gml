@@ -10,8 +10,7 @@ if (keyboard_check_pressed(vk_tab) && instance_exists(oDeckBuilder)) {
             oDeckBuilder.closeBuilder() 
         }
     } else if (!global.uiModal) {
-        oDeckBuilder.editingCharacter = arcadeData().arcade.character
-        oDeckBuilder.openBuilder()
+        openArcadeDeck()
     }
     exit
 }
@@ -24,21 +23,20 @@ if (builderOpen && keyboard_check_pressed(vk_escape)) {
     exit
 }
 if (!builderOpen && !global.uiModal) {
-    var rects = intermissionButtonRects()
     var mouseX = device_mouse_x_to_gui(0)
     var mouseY = device_mouse_y_to_gui(0)
-    var clicked = mouse_check_button_pressed(mb_left)
-
-    var clickCards = clicked && pointInRect(mouseX, mouseY, rects.cards.x, rects.cards.y, rects.cards.w, rects.cards.h)
-    var clickNext = clicked && pointInRect(mouseX, mouseY, rects.next.x, rects.next.y, rects.next.w, rects.next.h)
-
-    if (clickCards && instance_exists(oDeckBuilder)) {
-        oDeckBuilder.editingCharacter = arcadeData().arcade.character
-        oDeckBuilder.openBuilder()
-        exit
+    if (mouse_check_button_pressed(mb_left)) {
+        var buttons = intermissionButtons()
+        for (var buttonIndex = 0; buttonIndex < array_length(buttons); buttonIndex++) {
+            var button = buttons[buttonIndex]
+            if (button.enabled && pointInRect(mouseX, mouseY, button.x, button.y, button.w, button.h)) {
+                pressIntermissionButton(button.action)
+                exit
+            }
+        }
     }
-    if ((clickNext || keyboard_check_pressed(vk_space)) && deckOk) {
-        changeArcadeState(ArcadeState.Launch)
+    if (keyboard_check_pressed(vk_space) && deckOk) {
+        pressIntermissionButton(ArcadeButton.Next)
         exit
     }
     if (keyboard_check_pressed(vk_escape)) {

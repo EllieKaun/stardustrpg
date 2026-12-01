@@ -367,6 +367,7 @@ function cardCategoryTab(category) {
 }
 
 function collectibleCardIds() {
+    if (variable_struct_exists(global.playerData, "collectibleIds")) { return global.playerData.collectibleIds }
     var content = zoneContent()
     var ids = []
     appendRewardIds(ids, content.rewardAlways)
