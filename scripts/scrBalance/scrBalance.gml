@@ -97,9 +97,10 @@
 #macro ARCADE_ENEMY_MULT_MAX 4 // множитель статов врагов в последнем бою
 #macro ARCADE_ENEMIES_MIN 2
 #macro ARCADE_ENEMIES_MAX 4
-#macro ARCADE_HIGH_REWARD_CHANCE 0.2
+#macro ARCADE_HIGH_REWARD_CHANCE 0.1
 #macro ARCADE_FULLRESTORE_WEIGHT 1
 #macro ARCADE_COMMON_WEIGHT 3
+#macro ARCADE_MIN_DECK 5
 #macro ARCADE_STAT_STEP { maxHp: 10, maxMana: 10, strength: 1, intelligence: 1, guts: 1, aura: 1 }
 
 function cardBalance() {

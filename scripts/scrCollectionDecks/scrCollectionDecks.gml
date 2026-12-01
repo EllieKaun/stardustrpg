@@ -48,6 +48,24 @@ function unlockCard(cardIdentifier, rarity = CardsRarity.Default, count = 1) {
     }
 }
 
+// пометить карту как новая
+function markCardNew(cardIdentifier, rarity = CardsRarity.Default) {
+    var keyOfCard = collectionKey(cardIdentifier, rarity)
+    var collection = global.playerData.collection
+    if (variable_struct_exists(collection, keyOfCard)) { 
+        collection[$ keyOfCard][$ "new"] = true 
+    }
+}
+
+// снять метку новая
+function clearCardNew(cardIdentifier, rarity = CardsRarity.Default) {
+    var keyOfCard = collectionKey(cardIdentifier, rarity)
+    var collection = global.playerData.collection
+    if (variable_struct_exists(collection, keyOfCard)) { 
+        collection[$ keyOfCard][$ "new"] = false
+    }
+}
+
 // Забрать карту у пользователя
 function removeOwnedCard(cardIdentifier, rarity = CardsRarity.Default, count = 1) {
     var keyOfCard = collectionKey(cardIdentifier, rarity)
@@ -211,6 +229,7 @@ function characterIcon(character) {
 function deckPutCard(character, slot, ref) {
     var isDeckSlotSet = setDeckSlot(character, slot, ref.id, ref.rarity)
     if (isDeckSlotSet) {
+        clearCardNew(ref.id, ref.rarity)
         analyticsAddToDeck(characterKey(character), ref.id, ref.rarity)
     }
     return isDeckSlotSet
@@ -281,6 +300,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = freeCount
             newSlot.addable = true
+            newSlot.isNew = (cardRef[$ "new"] == true)
             array_push(slots, newSlot)
         }
         // копии в текущей деке — иконка владельца, добавлять нельзя

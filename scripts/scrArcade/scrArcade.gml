@@ -357,6 +357,10 @@ function arcadeRollRewardOptions(count) {
 }
 
 function arcadeOpenRewardChoice() {
+    if (arcadeData().arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
+        arcadeOpenHighRewardChoice()
+        return
+    }
     var rewards = arcadeRollRewardOptions(2)
     var options = []
     for (var rewardIndex = 0; rewardIndex < array_length(rewards); rewardIndex++) {
@@ -368,7 +372,48 @@ function arcadeOpenRewardChoice() {
             })
         })
     }
-    modalOpen(modalPopup(loc("arcade.rewardTitle"), [ModalOptions(options, { maxLineH: 20 })], [], { navAxis: "vertical", heightFrac: 0.42 }))
+    modalOpen(modalPopup(loc("arcade.rewardTitle"), 
+            [ModalOptions(options, { maxLineH: 20 })], 
+            [], 
+            { navAxis: "vertical", heightFrac: 0.42 }))
+}
+
+function arcadeOpenHighRewardChoice() {
+    var options = []
+    for (var which = 0; which < 3; which++) {
+        var reward = arcadeHighReward(which)
+        array_push(options, {
+            label: reward.label,
+            onSelect: method({ reward: reward }, function() {
+                reward.apply()
+                arcadeAfterReward()
+            })
+        })
+    }
+    modalOpen(modalPopup(loc("arcade.highRewardTitle"), 
+            [ModalOptions(options, { maxLineH: 20 })], 
+            [], 
+            { navAxis: "vertical", heightFrac: 0.42 }))
+}
+
+function arcadeGrantRewardCard(ref) {
+    var hero = arcadeData().arcade.character
+    unlockCard(ref.id, ref.rarity, 1)
+    var slot = firstFreeDeckSlot(hero)
+    if (slot >= 0) {
+        setDeckSlot(hero, slot, ref.id, ref.rarity)
+    } else {
+        markCardNew(ref.id, ref.rarity)
+    }
+}
+
+function arcadeDeckCardCount() {
+    var hero = arcadeData().arcade.character
+    return deckFixedSlots(hero) + array_length(deckOf(hero).cards)
+}
+
+function arcadeDeckValid() {
+    return arcadeDeckCardCount() >= ARCADE_MIN_DECK
 }
 
 function arcadeAfterReward() {
@@ -394,9 +439,11 @@ function arcadeCommonReward(kind) {
                 arcadeData().arcade.hero.mana = arcadeHeroMaxMana()
             })}
         default:
-            return { label: loc("arcade.randomCard"), apply: method(undefined, function() {
-                var ref = rollOneReward(forestRewardPool())
-                unlockCard(ref.id, CardsRarity.Default, 1)
+            var cardRef = rollOneReward(forestRewardPool())
+            var cardCard = cardFromRef(cardRef)
+            var cardLabel = (cardCard != undefined) ? cardDisplayName(cardCard) : loc("arcade.randomCard")
+            return { label: cardLabel, apply: method({ ref: cardRef }, function() {
+                arcadeGrantRewardCard(ref)
             })}
     }
 }
@@ -436,24 +483,33 @@ function arcadeRaiseCardRarity(character, slot) {
 }
 
 function arcadeRaiseLowestCard() {
-    var ch = arcadeData().arcade.character
-    var deck = deckOf(ch)
+    var character = arcadeData().arcade.character
+    var deck = deckOf(character)
     var bestSlot = -1
     var bestRarity = 99
     for (var i = 0; i < array_length(deck.cards); i++) {
-        var c = deck.cards[i]
+        var card = deck.cards[i]
         if (!cardCanVaryRarity(c.id)) { continue }
-        if (c.rarity < bestRarity) { bestRarity = c.rarity; bestSlot = c.slot }
+        if (c.rarity < bestRarity) { 
+            bestRarity = card.rarity
+            bestSlot = card.slot
+        }
     }
-    if (bestSlot >= 0) { arcadeRaiseCardRarity(ch, bestSlot) }
+    if (bestSlot >= 0) { 
+        arcadeRaiseCardRarity(character, bestSlot) 
+    }
 }
 
 function arcadeRaiseDeckRarity() {
-    var ch = arcadeData().arcade.character
-    var deck = deckOf(ch)
+    var character = arcadeData().arcade.character
+    var deck = deckOf(character)
     var slots = []
-    for (var i = 0; i < array_length(deck.cards); i++) { array_push(slots, deck.cards[i].slot) }
-    for (var i = 0; i < array_length(slots); i++) { arcadeRaiseCardRarity(ch, slots[i]) }
+    for (var i = 0; i < array_length(deck.cards); i++) {
+        array_push(slots, deck.cards[i].slot)
+    }
+    for (var i = 0; i < array_length(slots); i++) { 
+        arcadeRaiseCardRarity(character, slots[i]) 
+    }
 }
 
 function arcadeStartBattle() {

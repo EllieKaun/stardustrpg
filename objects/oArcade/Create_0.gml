@@ -29,6 +29,21 @@ changeArcadeState = function(newState) {
     }
 }
 
+intermissionButtonRects = function() {
+    var guiWidth = display_get_gui_width()
+    var guiHeight = display_get_gui_height()
+    var buttonWidth = guiWidth * 0.26
+    var buttonHeight = guiHeight * 0.12
+    var gap = buttonWidth * 0.04
+    var totalWidth = buttonWidth * 2 + gap
+    var left = (guiWidth - totalWidth) / 2
+    var buttonY = guiHeight * 0.7
+    return {
+        cards: { x: left, y: buttonY, w: buttonWidth, h: buttonHeight },
+        next:{ x: left + buttonWidth + gap, y: buttonY, w: buttonWidth, h: buttonHeight }
+    }
+}
+
 resumeArcade = function() {
     var arcade = arcadeData().arcade
     if (arcade.lastOutcome == "lose") { 

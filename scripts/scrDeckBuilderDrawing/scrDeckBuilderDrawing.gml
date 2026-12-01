@@ -18,6 +18,7 @@ function Slot(initialState, initialCard = undefined) constructor {
     addable = true // можно ли добавить эту карту в деку
     dragging = false // перетаскиваемая карта
     fixed = false
+    isNew = false // новая карта: белая обводка + подпись NEW
 }
 
 function slotAt(panel, guiX, guiY) {
@@ -596,7 +597,10 @@ function Panel(config) constructor {
                             cardAlpha,
                             slot.dimmed ? CARD_DIMMED_TINT : c_white)
                     }
-                    if (!slot.dragging) { drawSlotOverlays(slot, slotRect) }
+                    if (!slot.dragging) {
+                        drawSlotOverlays(slot, slotRect)
+                        if (slot.isNew) { drawSlotNewMarker(slotRect) }
+                    }
                     break
             }
         }
@@ -699,6 +703,25 @@ function drawCard(card, cardX, cardY, cardW, cardH, isSelected = false, alpha = 
         return
     }
     drawCardFace(card, cardX + cardW * 0.5, cardY + cardH * 0.5, cardW, cardH, 0, 1, alpha, isSelected, tint)
+}
+
+// белая обводка слота и подпись NEW для новых карт (для аркадного режима)
+function drawSlotNewMarker(rect) {
+    var thickness = max(1, rect.sh * 0.03)
+    drawStretchedOutline(EmptyCard, rect.sx, rect.sy, rect.sw, rect.sh, c_white, thickness)
+
+    var prevFont = draw_get_font()
+    var prevHalign = draw_get_halign()
+    var prevValign = draw_get_valign()
+    draw_set_font(uiFont())
+    draw_set_halign(fa_left)
+    draw_set_valign(fa_top)
+    draw_set_color(c_white)
+    drawUiTextOutline(rect.sx + rect.sw * 0.06, rect.sy + rect.sh * 0.3, loc("deck.newBadge"), rect.sh * 0.16, c_black, 2)
+    draw_set_halign(prevHalign)
+    draw_set_valign(prevValign)
+    draw_set_font(prevFont)
+    draw_set_color(c_white)
 }
 
 // Оверлеи слота коллекции: затемнение, иконка владельца и число копий
