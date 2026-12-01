@@ -1,5 +1,10 @@
 menuEnsureCrispGui()
 
+global.uiModal = false
+global.guiBaseW = 320
+global.guiBaseH = 180
+if (arcadeIsActive()) { arcadeExitContext() }
+
 // Загрузка настроек
 initAudioVolumes()
 initDisplaySettings()
@@ -16,7 +21,9 @@ hasSave = file_exists(PLAYER_SAVE_FILE)
 confirmPrompt = ""
 menuCooldown = 0
 
-menuConfig = { anchorX: 0.75, startY: 0.45, spacing: 0.11, textH: 0.055, halign: fa_center, outline: 2, outlineColor: c_black }
+menuMaxSpacing = 0.11
+menuMaxHeight = 0.47
+menuConfig = { anchorX: 0.75, startY: 0.45, spacing: menuMaxSpacing, textH: 0.055, halign: fa_center, outline: 2, outlineColor: c_black }
 
 startNewGameNow = function() {
     global.startNewGame = true
@@ -60,10 +67,12 @@ buildMainMenu = function() {
     array_push(items, new MenuItem(loc("menu.arcade"), noone, noone, function(it) { arcadeOpenCharacterSelect() }))
     array_push(items, new MenuItem(loc("menu.settings"), noone, noone, function(it) { openSettings() }))
     array_push(items, new MenuItem(loc("menu.quit"), noone, noone, function(it) { game_end() }))
+    menuConfig.spacing = min(menuMaxSpacing, menuMaxHeight / (array_length(items) - 1))
     return new Menu(items, menuConfig)
 }
 
 buildConfirmMenu = function() {
+    menuConfig.spacing = menuMaxSpacing
     return new Menu([
         new MenuItem(loc("menu.noKeepPlaying"), noone, noone, function(it) {
             confirmPrompt = ""

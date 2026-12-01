@@ -196,6 +196,34 @@ function modalBlockInit() {
         }
     })
 
+    // выбор персонажа по портрету
+    variable_struct_set(global.modalBlocks, "portraitChoice", {
+        draw: function(block, modalWindow, rect) {
+            var scaleToGui = guiScale()
+            var count = array_length(block.items)
+            var portraitGap = 14 * scaleToGui
+            var nameH = 14 * scaleToGui
+            var boxSize = floor(min(rect.h - nameH, (rect.w - portraitGap * (count - 1)) / count))
+            var frameSize = ceil(boxSize / sprite_get_width(sprBoxPortraitBig))
+            var outlineSize = max(2, round(scaleToGui))
+            var startX = rect.x + (rect.w - (boxSize * count + portraitGap * (count - 1))) / 2
+            var boxY = floor(rect.y + (rect.h - boxSize - nameH) / 2)
+            draw_set_halign(fa_center)
+            draw_set_valign(fa_middle)
+            for (var itemIndex = 0; itemIndex < count; itemIndex++) {
+                var item = block.items[itemIndex]
+                var boxX = floor(startX + itemIndex * (boxSize + portraitGap))
+                var isSelected = (modalWindow.cursor == item.index)
+                modalWindow.addItemRect(item, boxX, boxY, boxSize, boxSize + nameH)
+                if (isSelected) { drawStretchedOutline(sprBoxPortraitBig, boxX, boxY, boxSize, boxSize, c_yellow, outlineSize) }
+                draw_sprite_stretched(sprBoxPortraitBig, 0, boxX, boxY, boxSize, boxSize)
+                draw_sprite_stretched(item.sprite, 0, boxX + frameSize, boxY + frameSize, boxSize - frameSize * 2, boxSize - frameSize * 2)
+                draw_set_color(isSelected ? c_yellow : c_white)
+                drawUiText(boxX + boxSize / 2, boxY + boxSize + nameH * 0.6, item.label, nameH * 0.85, boxSize + portraitGap)
+            }
+        }
+    })
+
     // инфо панель в бою
     variable_struct_set(global.modalBlocks, "lines", {
         draw: function(block, modalWindow, rect) {
@@ -298,6 +326,10 @@ function ModalOptions(items, params = {}) {
 
 function ModalCardChoice(items, params = {}) {
     return modalBlock("cardChoice", modalMerge({ items: items }, params))
+}
+
+function ModalPortraitChoice(items, params = {}) {
+    return modalBlock("portraitChoice", modalMerge({ items: items }, params))
 }
 
 function ModalLines(rows, params = {}) {

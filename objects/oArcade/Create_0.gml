@@ -5,6 +5,10 @@ if (!arcadeIsActive()) {
 if (!instance_exists(oTransition)) { 
     instance_create_layer(0, 0, "Instances", oTransition) 
 }
+if (!instance_exists(oDragManager)) {
+    var dragManager = instance_create_layer(0, 0, "Instances", oDragManager)
+    dragManager.persistent = false
+}
 randomize()
 
 arcadeState = ArcadeState.Resume

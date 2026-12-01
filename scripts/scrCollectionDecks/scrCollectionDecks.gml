@@ -22,6 +22,7 @@ function deckOf(character) {
 }
 
 function deckCharacters() {
+    if (variable_struct_exists(global.playerData, "party")) { return global.playerData.party }
     var characters = [Characters.Lana, Characters.Viv]
     var companion = activeCompanion()
     if (companion != COMPANION_NONE) { array_push(characters, companion) }
@@ -45,6 +46,15 @@ function unlockCard(cardIdentifier, rarity = CardsRarity.Default, count = 1) {
     } else {
         collection[$ keyOfCard] = { id: cardIdentifier, rarity: rarity, count: count }
     }
+}
+
+// Забрать карту у пользователя
+function removeOwnedCard(cardIdentifier, rarity = CardsRarity.Default, count = 1) {
+    var keyOfCard = collectionKey(cardIdentifier, rarity)
+    var collection = global.playerData.collection
+    if (!variable_struct_exists(collection, keyOfCard)) { return }
+    collection[$ keyOfCard].count -= count
+    if (collection[$ keyOfCard].count <= 0) { variable_struct_remove(collection, keyOfCard) }
 }
 
 // Проверка, есть ли карта с ид

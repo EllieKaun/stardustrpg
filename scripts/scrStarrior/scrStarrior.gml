@@ -20,7 +20,7 @@ function createStarrior(
     weaknesses = undefined,
     strengths = undefined
 ) {
-    var starrior = instance_create_depth(0, 0, depth - 1, Starrior)
+    var starrior = instance_create_depth(0, 0, Battle.depth - 1, Starrior)
     starrior.name = name
     starrior.weaknesses = weaknesses ?? []
     starrior.strengths  = strengths  ?? []

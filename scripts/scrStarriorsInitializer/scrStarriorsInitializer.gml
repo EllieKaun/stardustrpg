@@ -1,3 +1,12 @@
+function createHeroStarrior(character) {
+    switch (character) {
+        case Characters.Viv: return createViv()
+        case Characters.Safar: return createSafar()
+        case Characters.Fox: return createFox()
+        default: return createLana()
+    }
+}
+
 function createLana(){
     var starrior = createStarrior("Lana",    
             sprLanaBattleIdle, 

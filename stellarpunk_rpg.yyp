@@ -232,6 +232,7 @@
     {"id":{"name":"scrBattleEnums","path":"scripts/scrBattleEnums/scrBattleEnums.yy",},},
     {"id":{"name":"scrBattleFlow","path":"scripts/scrBattleFlow/scrBattleFlow.yy",},},
     {"id":{"name":"scrBattleInitializer","path":"scripts/scrBattleInitializer/scrBattleInitializer.yy",},},
+    {"id":{"name":"scrBattleMode","path":"scripts/scrBattleMode/scrBattleMode.yy",},},
     {"id":{"name":"scrCardAnimation","path":"scripts/scrCardAnimation/scrCardAnimation.yy",},},
     {"id":{"name":"scrCardFactoryBuff","path":"scripts/scrCardFactoryBuff/scrCardFactoryBuff.yy",},},
     {"id":{"name":"scrCardFactoryCharms","path":"scripts/scrCardFactoryCharms/scrCardFactoryCharms.yy",},},

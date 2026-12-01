@@ -9,11 +9,11 @@ function autoDeckRole(character) {
             recovery: EffectTypes.Heal
         }
         case Characters.Fox: return {
-            damageType: DamageTyps.Magic,
+            damageType: DamageTypes.Magical,
             recovery: EffectTypes.ManaGain
         }
         default: return {
-            damageType: DamageTyps.Magic,
+            damageType: DamageTypes.Magical,
             recovery: EffectTypes.ManaGain
         }
     }

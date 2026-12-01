@@ -2,7 +2,7 @@ function generateLevel(zoneH, screenW, spacing, encounter) {
     initStarriorsFromEncounter(encounter)
     initStarriorsPositions(zoneH, screenW, spacing)
     
-    if (variable_global_exists("battleEnemyFirst") && global.battleEnemyFirst) {
+    if (global.battleEncounter.enemyFirst) {
         orderEnemiesFirst()
     }
     selectNextCharacter()
@@ -25,18 +25,7 @@ function initStarriorsFromEncounter(encounter) {
         encounter = testBattleEncounter()
         global.battleEncounter = encounter
     }
-    if (variable_struct_exists(encounter, "heroCreators")) {
-        heroes = []
-        for (var i = 0; i < array_length(encounter.heroCreators); i++) {
-            array_push(heroes, encounter.heroCreators[i]())
-        }
-    } else {
-        heroes = [createLana(), createViv()]
-        var companion = createCompanionStarrior(activeCompanion())
-        if (companion != noone) {
-            array_push(heroes, companion)
-        }
-    }
+    heroes = encounter.mode.createHeroes()
     enemies = []
     var creators = encounter.enemyCreators
     for (var i = 0; i < array_length(creators); i++) {
@@ -49,13 +38,11 @@ function initStarriorsFromEncounter(encounter) {
         shuffleDeckAndTake4(playOrder[i])
     }
     
-    var isRaw = variable_struct_exists(encounter, "raw") && encounter.raw
+    var isRaw = encounter.raw
     var difficulty = battleDifficulty()
-    var level = difficultyLevel(encounter)
-    var stageMult = stageEnemyMult()
-
-    var noIgnite = variable_struct_exists(encounter, "noIgnite") && encounter.noIgnite
-    var igniteBattle = (variable_global_exists("battleIsIgnited") && global.battleIsIgnited) && !noIgnite
+    var level = difficultyLevel()
+    var stageMult = encounter.mode.enemyStatMult()
+    var igniteBattle = encounter.ignited
     var igniteAffix = igniteBattle ? findAffixById(difficulty, "ignite") : undefined
     var igniteFlags = array_create(array_length(enemies), false)
     if (igniteAffix != undefined && !isRaw && array_length(enemies) > 0) {
@@ -83,7 +70,7 @@ function initStarriorsFromEncounter(encounter) {
     }
 
     // Проверка на то, нужно ли надеть предмет для квеста
-    var carryItem = variable_struct_exists(encounter, "carryItem") ? encounter.carryItem : noone
+    var carryItem = encounter.carryItem
     if (carryItem != noone && !carryItemDef(carryItem).available()) { carryItem = noone }
 
     if (!isRaw && carryItem != noone && array_length(enemies) > 0) {

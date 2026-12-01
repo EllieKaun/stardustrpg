@@ -1,11 +1,31 @@
 enum ArcadeState { Resume, Intermission, Launch, Won, Lost }
 
-function encounterHook(hookName) {
-    var encounter = global.battleEncounter
-    if (encounter != undefined && variable_struct_exists(encounter, hookName)) {
-        return encounter[$ hookName]
-    }
-    return undefined
+// Правила боя в аркаде
+function ArcadeBattleMode(battleIndex) : BattleMode() constructor {
+    self.battleIndex = battleIndex
+
+    static createHeroes = function() { return [arcadeBuildHero()] }
+    static enemyStatMult = function() { return arcadeEnemyStatMult(self.battleIndex) }
+    static onWin = function() { arcadeOnBattleWon() }
+    static onLose = function() { arcadeOnBattleLost() }
+}
+
+function arcadeProgress(battleIndex) {
+    return clamp(battleIndex / max(1, arcadeData().arcade.total - 1), 0, 1)
+}
+
+function arcadeEnemyStatMult(battleIndex) {
+    var mult = lerp(1, ARCADE_ENEMY_MULT_MAX, arcadeProgress(battleIndex))
+    return { strength: mult, intelligence: mult, hp: mult, maxHp: mult }
+}
+
+function arcadeEnemyCount(battleIndex) {
+    var steps = ARCADE_ENEMIES_MAX - ARCADE_ENEMIES_MIN + 1
+    return min(ARCADE_ENEMIES_MAX, ARCADE_ENEMIES_MIN + floor(arcadeProgress(battleIndex) * steps))
+}
+
+function arcadeIsIgniteBattle(battleIndex) {
+    return (battleIndex + 1) mod ARCADE_IGNITE_EVERY == 0
 }
 
 function arcadeData() { 
@@ -47,16 +67,36 @@ function arcadeDefaultData(character) {
     return data
 }
 
+function arcadeBootstrap() {
+    if (!variable_global_exists("effectRegistry")) { initEffectRegistry() }
+    if (!variable_global_exists("cardRegistry")) {
+        cardIdsInit()
+        cardRegistryInit()
+    }
+    if (!variable_global_exists("playerData") && !playerDataLoad()) {
+        global.playerData = playerDataDefault()
+    }
+}
+
 function arcadeEnterContext() {
+    arcadeBootstrap()
     global.storyPlayerDataBackup = global.playerData
     global.playerData = global.arcadeRun
+    global.playerData.tutorialDone = true
+    global.playerData.deckTutorialDone = true
+    global.playerData.party = [arcadeData().arcade.character]
+    global.activeSaveFile = ARCADE_SAVE_FILE
     global.arcadeActive = true
+    var modalOpened = global.uiModal
+    initSessionGlobals()
+    global.uiModal = modalOpened
 }
 
 function arcadeExitContext() {
     if (variable_global_exists("storyPlayerDataBackup")) {
         global.playerData = global.storyPlayerDataBackup
     }
+    global.activeSaveFile = PLAYER_SAVE_FILE
     global.arcadeActive = false
 }
 
@@ -150,24 +190,27 @@ function arcadeStartingDeck(character) {
 function arcadeGrantStartingDeck(character) {
     var ids = arcadeStartingDeck(character)
     var key = characterKey(character)
-    global.playerData.decks[$ key].unlocked = ARCADE_START_SLOTS
+    var firstSlot = deckFixedSlots(character)
+    global.playerData.decks[$ key].unlocked = min(DECK_CAPACITY, firstSlot + ARCADE_START_SLOTS)
     for (var i = 0; i < array_length(ids); i++) {
         unlockCard(ids[i], CardsRarity.Default, 1)
-        setDeckSlot(character, i, ids[i], CardsRarity.Default)
+        setDeckSlot(character, firstSlot + i, ids[i], CardsRarity.Default)
     }
 }
 
 function arcadeOpenCharacterSelect() {
     var options = [
         { label: loc("arcade.pickLana"), 
+          sprite: portraitLana,
           onSelect: method(undefined, function() { arcadeStartRun(Characters.Lana) }) },
         { label: loc("arcade.pickViv"),  
+          sprite: portraitViv,
           onSelect: method(undefined, function() { arcadeStartRun(Characters.Viv) }) }
     ]
     if (arcadeFiraUnlocked()) {
-        array_push(options, { label: loc("arcade.pickFira"), onSelect: method(undefined, function() { arcadeStartRun(Characters.Fox) }) })
+        array_push(options, { label: loc("arcade.pickFira"), sprite: portraitFira, onSelect: method(undefined, function() { arcadeStartRun(Characters.Fox) }) })
     }
-    modalOpen(modalConfirm(loc("arcade.pickTitle"), "", options, { canCancel: true }))
+    modalOpen(modalPopup(loc("arcade.pickTitle"), [ModalPortraitChoice(options)], [], { canCancel: true }))
 }
 
 function arcadeStartRun(character) {
@@ -181,8 +224,7 @@ function arcadeStartRun(character) {
 }
 
 function arcadeBuildHero() {
-    var ch = arcadeData().arcade.character
-    var s = (ch == Characters.Viv) ? createViv() : (ch == Characters.Fox) ? createFox() : createLana()
+    var s = createHeroStarrior(arcadeData().arcade.character)
     var h = arcadeData().arcade.hero
     s.maxHp += h.bonus.maxHp
     s.maxMana += h.bonus.maxMana
@@ -194,12 +236,8 @@ function arcadeBuildHero() {
     s.energy = s.maxEnergy
     s.hp = clamp(h.hp, 1, s.maxHp)
     s.mana = clamp(h.mana, 0, s.maxMana)
-    s.arcadeReviveCharges = h.reviveCharges
+    s.reviveCharges = h.reviveCharges
     return s
-}
-
-function arcadeHeroCreators() {
-    return [ function() { return arcadeBuildHero() } ]
 }
 
 function arcadeArchetypeCategories(kind) {
@@ -234,8 +272,7 @@ function arcadeShuffle(arr) {
 
 function arcadeEnemyCardRarity(index, slot, count) {
     var base = min(CardsRarity.Epic, floor(index / ARCADE_IGNITE_EVERY))
-    var isMilestone = (index > 0 && (index mod ARCADE_IGNITE_EVERY) == 0)
-    if (isMilestone && slot < ceil(count / 2)) { base = min(CardsRarity.Epic, base + 1) }
+    if (arcadeIsIgniteBattle(index) && slot < ceil(count / 2)) { base = min(CardsRarity.Epic, base + 1) }
     return base
 }
 
@@ -254,7 +291,7 @@ function arcadeAssignEnemyDeck(enemy, index) {
 }
 
 function arcadeEnemyCreators(index) {
-    var base = winScaledComposition()
+    var base = enemyComposition(arcadeEnemyCount(index))
     var wrapped = []
     for (var i = 0; i < array_length(base); i++) {
         array_push(wrapped, method({ make: base[i], idx: index }, function() {
@@ -273,13 +310,11 @@ function arcadeOnBattleWon() {
 
     var hero = Battle.heroes[0]
     var h = arcade.hero
-    if (variable_instance_exists(hero, "arcadeReviveCharges")) { 
-        h.reviveCharges = hero.arcadeReviveCharges 
-    }
+    h.reviveCharges = hero.reviveCharges
     h.hp = min(hero.maxHp, hero.hp + round(hero.maxHp * ARCADE_POSTBATTLE_RESTORE))
     h.mana = min(hero.maxMana, hero.mana + round(hero.maxMana * ARCADE_POSTBATTLE_RESTORE))
 
-    if (a.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
+    if (arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
         h.hp = hero.maxHp
         h.mana = hero.maxMana
         arcadeRaiseDeckRarity()
@@ -306,13 +341,34 @@ function arcadeRollRewardOption() {
     return arcadeCommonReward(pool[irandom(array_length(pool) - 1)])
 }
 
+// Разные награды на выбор
+function arcadeRollRewardOptions(count) {
+    var rewards = []
+    var seenLabels = []
+    var attempts = 0
+    while (array_length(rewards) < count && attempts < 100) {
+        attempts++
+        var reward = arcadeRollRewardOption()
+        if (array_contains(seenLabels, reward.label)) { continue }
+        array_push(seenLabels, reward.label)
+        array_push(rewards, reward)
+    }
+    return rewards
+}
+
 function arcadeOpenRewardChoice() {
-    var a = arcadeRollRewardOption()
-    var b = arcadeRollRewardOption()
-    modalOpen(modalConfirm(loc("arcade.rewardTitle"), "", [
-        { label: a.label, onSelect: method({ r: a }, function() { r.apply(); arcadeAfterReward() }) },
-        { label: b.label, onSelect: method({ r: b }, function() { r.apply(); arcadeAfterReward() }) }
-    ], {}))
+    var rewards = arcadeRollRewardOptions(2)
+    var options = []
+    for (var rewardIndex = 0; rewardIndex < array_length(rewards); rewardIndex++) {
+        array_push(options, {
+            label: rewards[rewardIndex].label,
+            onSelect: method({ reward: rewards[rewardIndex] }, function() {
+                reward.apply()
+                arcadeAfterReward()
+            })
+        })
+    }
+    modalOpen(modalPopup(loc("arcade.rewardTitle"), [ModalOptions(options, { maxLineH: 20 })], [], { navAxis: "vertical", heightFrac: 0.42 }))
 }
 
 function arcadeAfterReward() {
@@ -373,8 +429,9 @@ function arcadeRaiseCardRarity(character, slot) {
     if (!cardCanVaryRarity(ref.id)) { return }
     var next = min(CardsRarity.Epic, ref.rarity + 1)
     if (next == ref.rarity) { return }
-    unlockCard(ref.id, next, 1)
     clearDeckSlot(character, slot)
+    removeOwnedCard(ref.id, ref.rarity, 1)
+    unlockCard(ref.id, next, 1)
     setDeckSlot(character, slot, ref.id, next)
 }
 
@@ -403,34 +460,10 @@ function arcadeStartBattle() {
     var a = arcadeData().arcade
     var index = a.battleIndex
     var enc = makeEncounter(arcadeEnemyCreators(index), forestRewardPool())
-    enc.difficultyBonus = index * ARCADE_DIFFICULTY_PER_BATTLE
-    enc.heroCreators = arcadeHeroCreators()
-    enc.onWin = arcadeOnBattleWon
-    enc.onLose = arcadeOnBattleLost
-
-    var upcoming = index + 1
-    global.battleIsIgnited = (upcoming mod ARCADE_IGNITE_EVERY == 0)
-    enc.noIgnite = !global.battleIsIgnited
-
-    global.battleEncounter = enc
-    global.returnRoom = ArcadeRoom
-    global.battleNoFlee = true
-    global.battleEnemyFirst = false
-
-    if (instance_exists(oGameController)) {
-        oGameController.beginBattleEntry(noone, BattleRoom)
-    } else {
-        startTransition(BattleRoom)
-    }
-}
-
-function arcadeTryRevive(unit) {
-    if (unit.isEnemy || unit.isPuppet) { return false }
-    if (!variable_instance_exists(unit, "arcadeReviveCharges")) { return false }
-    if (unit.arcadeReviveCharges <= 0) { return false }
-    unit.arcadeReviveCharges -= 1
-    unit.hp = round(unit.maxHp * ARCADE_REVIVE_HP)
-    return true
+    enc.mode = new ArcadeBattleMode(index)
+    enc.canFlee = false
+    enc.ignited = arcadeIsIgniteBattle(index)
+    launchBattle(enc)
 }
 
 function arcadeOpenResult(won) {

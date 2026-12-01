@@ -82,6 +82,9 @@
 #macro AI_PUPPET_VALUE 8
 #macro AI_BOSS_SUMMON_HP_FRACTION 0.3
 
+// Доля здоровья после авто-воскрешения
+#macro REVIVE_HP_SHARE 0.5
+
 // Аркадный режим
 #macro ARCADE_SAVE_FILE "arcade_mode.json"
 #macro ARCADE_META_FILE "arcade_meta.json"
@@ -90,9 +93,10 @@
 #macro ARCADE_START_SLOTS 5
 #macro ARCADE_ENERGY_PER_TURN 2
 #macro ARCADE_POSTBATTLE_RESTORE 0.20
-#macro ARCADE_REVIVE_HP 0.5
 #macro ARCADE_ENEMY_CARDS 6
-#macro ARCADE_DIFFICULTY_PER_BATTLE 3
+#macro ARCADE_ENEMY_MULT_MAX 4 // множитель статов врагов в последнем бою
+#macro ARCADE_ENEMIES_MIN 2
+#macro ARCADE_ENEMIES_MAX 4
 #macro ARCADE_HIGH_REWARD_CHANCE 0.2
 #macro ARCADE_FULLRESTORE_WEIGHT 1
 #macro ARCADE_COMMON_WEIGHT 3
@@ -139,9 +143,8 @@ function currentZoneId() {
     return ZoneId.Forest
 }
 
-function difficultyLevel(encounter = undefined) {
-    var bonus = (encounter != undefined && variable_struct_exists(encounter, "difficultyBonus")) ? encounter.difficultyBonus : 0
-    return round(stageFrac() * zoneProgression(currentZoneId()).maxLevel) + bonus
+function difficultyLevel() {
+    return round(stageFrac() * zoneProgression(currentZoneId()).maxLevel)
 }
 
 function affixSpriteSlot(assetName) {

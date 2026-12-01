@@ -185,29 +185,13 @@ function initBattleStates() {
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.OnEnter] = method(self, function() {
-        if (encounterHook("onWin") != undefined) { return }
-        var pick = method(self, function(card) {
-            unlockCard(card.cardRef.id, card.cardRef.rarity, 1)
-            analyticsReward(card.cardRef.id, card.cardRef.rarity, "battle")
-            playerDataSave()
-            returnToOverworld()
-        })
-        var leave = method(self, function() { returnToOverworld() })
-        modalOpen(modalCardChoice(rewardChoices, pick, leave))
+        global.battleEncounter.mode.onWin()
     })
     battleStates[BattleStates.Victory] = stateDef
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.OnEnter] = method(self, function() {
-        if (encounterHook("onLose") != undefined) { return }
-        var lostGold = loseDefeatGold()
-        analyticsDefeat() // аналитика: поражение в бою
-        var retry = method(self, function() { retryBattle() })
-        var exitToWorld = method(self, function() { returnToOverworld() })
-        modalOpen(modalConfirm(loc("ui.gameover"), loc("ui.gameoverText") + string(lostGold), [
-            { label: loc("ui.exit"), onSelect: exitToWorld },
-            { label: loc("ui.retry"), onSelect: retry }
-        ], { tag: "gameOver", initialCursor: 1, textMaxLineH: MODAL_RESULT_TEXT_LINE_H }))
+        global.battleEncounter.mode.onLose()
     })
     battleStates[BattleStates.GameOver] = stateDef
 
@@ -253,7 +237,7 @@ function initBattleStates() {
         array_push(menuHitRects, { x: infoX, y: infoY, w: infoSize.w, h: infoSize.h, action: BattleMenuAction.Info })
 
         var skipSize = menuBadgeSize(loc("battle.skip"), badgeScale)
-        var canFlee = !(variable_global_exists("battleNoFlee") && global.battleNoFlee)
+        var canFlee = global.battleEncounter.canFlee
         var leftStackH = canFlee ? (runSize.h + badgeGap + skipSize.h) : skipSize.h
         var leftY = centerY - leftStackH * 0.5
 
