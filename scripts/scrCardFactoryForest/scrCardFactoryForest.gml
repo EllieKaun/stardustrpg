@@ -93,42 +93,45 @@ function flaskFormFor(ingredients) {
 
 // Переформировать цель и эффекты формы. amount — сколько ингредиентов
 function flaskBuild(form, amount, rarity) {
-    var b = cardBalance()
+    var balance = cardBalance()
     switch (form) {
         case FlaskForm.Empty:
             return { target: TargetTypes.SingleEnemyTarget,
                      effects: [ DamageEffect(DamageTypes.Physical, 
-                                b.flaskEmptyMul[rarity]) ] }
+                                balance.flaskEmptyMul[rarity]) ] }
 
         case FlaskForm.Flower:
             return { target: TargetTypes.SingleAllyTarget,
-                     effects: [ BonusHpEffect(b.flaskShield[rarity] * amount) ] }
+                     effects: [ BonusHpEffect(balance.flaskShield[rarity] * amount) ] }
 
         case FlaskForm.Mushroom:
             return { target: TargetTypes.SingleEnemyTarget,
                      effects: [ DamageEffect(DamageTypes.True, 
-                                b.flaskPure[rarity] * amount) ] }
+                                balance.flaskPure[rarity] * amount) ] }
 
         case FlaskForm.Leaf:
             return { target: TargetTypes.SingleEnemyTarget,
-                     effects: [ ExtendNegativeEffect(b.flaskExtend[rarity] * amount) ] }
+                     effects: [ ExtendNegativeEffect(balance.flaskExtend[rarity] * amount) ] }
 
         case FlaskForm.FlowerMushroom:
-            var dmg = DamageEffect(DamageTypes.Physical, b.flaskLifestealMul[rarity])
-            dmg.lifesteal = b.flaskLifestealShare[rarity]
-            return { target: TargetTypes.SingleEnemyTarget, effects: [ dmg ] }
+            var dmg = DamageEffect(DamageTypes.Physical, balance.flaskLifestealMul[rarity])
+            dmg.lifesteal = balance.flaskLifestealShare[rarity]
+            return { target: TargetTypes.SingleEnemyTarget, 
+                     effects: [ dmg ] }
 
         case FlaskForm.FlowerLeaf:
             return { target: TargetTypes.SingleAllyTarget,
-                     effects: [ HealEffect(b.flaskHeal[rarity]),
+                     effects: [ HealEffect(balance.flaskHeal[rarity]),
                                 RemoveNegativeEffect() ] }
 
         case FlaskForm.MushroomLeaf:
-            var atk = DamageEffect(DamageTypes.Physical, b.flaskPoisonMul[rarity])
+            var atk = DamageEffect(DamageTypes.Physical, balance.flaskPoisonMul[rarity])
             return { target: TargetTypes.SingleEnemyTarget,
                      effects: [ atk, 
-                                Poison(b.flaskPoisonValue[rarity], 
-                                b.flaskPoisonDur[rarity], b.flaskPoisonChance[rarity]) ] }
+                                Poison(balance.flaskPoisonValue[rarity], 
+                                balance.flaskPoisonDur[rarity], 
+                                balance.flaskPoisonChance[rarity]) ] 
+                    }
     }
 }
 
@@ -153,6 +156,7 @@ function createForestFlaskCard(rarity = CardsRarity.Default) {
     card.costValueCached = 2
     return card
 }
+
 function createForestRandomPotionCard(rarity = CardsRarity.Default) {
     var card = new Card(
         "Random Potion", rarity, TargetTypes.Self, StarriorStates.Cast, 1,

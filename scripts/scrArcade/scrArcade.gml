@@ -31,9 +31,11 @@ function arcadeIsIgniteBattle(battleIndex) {
 function arcadeData() { 
     return global.arcadeRun 
 }
+
 function arcadeIsActive() { 
     return variable_global_exists("arcadeActive") && global.arcadeActive 
 }
+
 function arcadeHeroKey() { 
     return characterKey(arcadeData().arcade.character) 
 }
