@@ -176,7 +176,7 @@ startFadeToBattle = function() {
     changeBattleEntryState(BattleEntryState.Idle)
     with (oTransition) {
         target_room = oGameController.entryTargetRoom
-        state = "fade_out"
+        state = TransitionState.FadeOut
     }
 }
 

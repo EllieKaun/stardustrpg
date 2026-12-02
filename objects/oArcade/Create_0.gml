@@ -70,7 +70,7 @@ pressIntermissionButton = function(action) {
 
 resumeArcade = function() {
     var arcade = arcadeData().arcade
-    if (arcade.lastOutcome == "lose") { 
+    if (arcade.lastOutcome == ArcadeOutcome.Lose) { 
         changeArcadeState(ArcadeState.Lost)
         return 
     }

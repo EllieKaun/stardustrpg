@@ -17,7 +17,7 @@ var padding = boxH * 0.12 // отступ текста от рамки
 var pointerScale = max(1, floor(screenWidth / dialogBaseW * 0.5)) // указатель 
 
 var hasPortrait = (line.portrait != undefined && sprite_exists(line.portrait))
-var onLeft = (line.side != "right")
+var onLeft = (line.side != DialogSide.Right)
 
 // Портрет
 if (hasPortrait) {

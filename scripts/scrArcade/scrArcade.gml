@@ -1,5 +1,6 @@
 enum ArcadeButton { Cards, Next, Exit }
 enum ArcadeState { Resume, Intermission, Launch, Won, Lost }
+enum ArcadeOutcome { None, Win, Lose }
 
 // Правила боя в аркаде
 function ArcadeBattleMode(battleIndex) : BattleMode() constructor {
@@ -52,7 +53,7 @@ function arcadeDefaultData(character) {
         character: character,
         battleIndex: 0,
         total: ARCADE_TOTAL_BATTLES,
-        lastOutcome: "none",
+        lastOutcome: ArcadeOutcome.None,
         hero: {
             bonus: { 
                 maxHp: 0, 
@@ -310,7 +311,7 @@ function arcadeEnemyCreators(index) {
 function arcadeOnBattleWon() {
     var arcade = arcadeData().arcade
     arcade.battleIndex += 1
-    arcade.lastOutcome = "win"
+    arcade.lastOutcome = ArcadeOutcome.Win
 
     var hero = Battle.heroes[0]
     var h = arcade.hero
@@ -329,7 +330,7 @@ function arcadeOnBattleWon() {
 }
 
 function arcadeOnBattleLost() {
-    arcadeData().arcade.lastOutcome = "lose"
+    arcadeData().arcade.lastOutcome = ArcadeOutcome.Lose
     playerDataSave()
     returnToOverworld()
 }
@@ -552,7 +553,7 @@ function arcadeOpenResult(won) {
 
 function arcadeEndRun() {
     var a = arcadeData().arcade
-    if (a.battleIndex >= a.total && a.lastOutcome != "lose") { arcadeUnlockFira() }
+    if (a.battleIndex >= a.total && a.lastOutcome != ArcadeOutcome.Lose) { arcadeUnlockFira() }
     arcadeExitContext()
     if (file_exists(ARCADE_SAVE_FILE)) { file_delete(ARCADE_SAVE_FILE) }
     room_goto(MainMenuRoom)
@@ -571,8 +572,14 @@ function arcadeResumeRun() {
         var str = buffer_read(buf, buffer_string)
         buffer_delete(buf)
         global.arcadeRun = json_parse(str)
-    } catch (e) { return false }
-    if (!variable_struct_exists(global.arcadeRun, "arcade")) { return false }
+    } catch (e) {
+        file_delete(ARCADE_SAVE_FILE)
+        return false
+    }
+    if (!variable_struct_exists(global.arcadeRun, "arcade")) {
+        file_delete(ARCADE_SAVE_FILE)
+        return false
+    }
     arcadeEnterContext()
     room_goto(ArcadeRoom)
     return true

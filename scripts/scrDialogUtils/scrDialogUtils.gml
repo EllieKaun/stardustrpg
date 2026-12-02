@@ -1,3 +1,5 @@
+enum DialogSide { Left, Right }
+
 // Основной метод для вызова диалогов
 function say(lines, onComplete = undefined) {
     if (array_length(lines) == 0) { return }
@@ -6,7 +8,7 @@ function say(lines, onComplete = undefined) {
 
 // Сторона портрета
 function dialogSideFor(speaker) {
-    return (speaker == "Lana" || speaker == "Viv") ? "left" : "right"
+    return (speaker == "Lana" || speaker == "Viv") ? DialogSide.Left : DialogSide.Right
 }
 
 // Создать диалоговую линию

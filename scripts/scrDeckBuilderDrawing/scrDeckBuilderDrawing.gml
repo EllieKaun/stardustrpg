@@ -1,5 +1,7 @@
 enum Panels { Collection, Deck }
 
+enum SlotState { Empty, Locked, Filled }
+
 // Индексы слотов что рисуются с паутиной
 #macro EMPTY_WEB_SLOT_INDICES [6, 9, 11]
 #macro TAB_INACTIVE_SHADE make_color_rgb(150, 150, 150)
@@ -8,17 +10,17 @@ enum Panels { Collection, Deck }
 
 // Конструктор слотов, который используется для отрисовки в дек билдере
 function Slot(initialState, initialCard = undefined) constructor {
-    state = initialState // "empty" | "locked" | "filled"
+    state = initialState // SlotState.Empty | SlotState.Locked | SlotState.Filled
     card = initialCard
     ref = undefined
     selected = false
     count = 1 // сколько одинаковых карт в этом слоте
-    dimmed = false // затемнить (карта занята чужой декой)
-    ownerIcon = noone // иконка-метка владельца (LanaIcon/VivIcon)
+    dimmed = false // затемнить
+    ownerIcon = noone // иконка-метка владельца (LanaIcon или VivIcon)
     addable = true // можно ли добавить эту карту в деку
-    dragging = false // перетаскиваемая карта
+    dragging = false // перетаскиваемая ли карта
     fixed = false
-    isNew = false // новая карта: подпись NEW
+    isNew = false // новая карта
 }
 
 function slotAt(panel, guiX, guiY) {
@@ -165,7 +167,7 @@ function Panel(config) constructor {
             if (neededH > gridH) {
                 var scaleFactor = gridH / neededH
                 cardHeight *= scaleFactor
-                cardWidth  *= scaleFactor
+                cardWidth *= scaleFactor
             }
         }
 
@@ -280,7 +282,7 @@ function Panel(config) constructor {
         scrollToRow(cursorRow) 
     }
 
-    // Вход в панель слева
+    // вход в панель слева
     static enterFromLeft = function(row) { 
         focused = true
         onTabRow = false
@@ -433,7 +435,7 @@ function Panel(config) constructor {
         if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) {
             if (selectedSlot >= 0 && selectedSlot < array_length(slots)) {
                 var slot = slots[selectedSlot]
-                if (slot.state != "locked" && onSlotClick != undefined) { onSlotClick(self, selectedSlot) }
+                if (slot.state != SlotState.Locked && onSlotClick != undefined) { onSlotClick(self, selectedSlot) }
             }
         }
 
@@ -521,7 +523,7 @@ function Panel(config) constructor {
                     cursorCol = slotIndex mod cols
                     selectedSlot = slotIndex
                     var slot = slots[slotIndex]
-                    if (slot.state != "locked" && onSlotClick != undefined) { onSlotClick(self, slotIndex) }
+                    if (slot.state != SlotState.Locked && onSlotClick != undefined) { onSlotClick(self, slotIndex) }
                 }
                 return true
             }
@@ -545,14 +547,14 @@ function Panel(config) constructor {
         var clipH = h - clipInset * 2
         clipSurface = guiClipBegin(clipSurface, clipX, clipY, clipW, clipH)
 
-        // Рисуем все слоты, лишнее обрежет клип
+        // все слоты
         var first = 0
         var last  = array_length(slots)
         for (var slotIndex = first; slotIndex < last; slotIndex++) {
             var slot = slots[slotIndex]
             var slotRect = getSlotRect(slotIndex)
             switch (slot.state) {
-                case "locked":
+                case SlotState.Locked:
                     if (slotSpriteLocked != undefined) {
                         draw_sprite_stretched(slotSpriteLocked, 
                             0, 
@@ -562,7 +564,7 @@ function Panel(config) constructor {
                             slotRect.sh)
                     }
                     break
-                case "empty":
+                case SlotState.Empty:
                     var emptySprite = (slotSpriteEmptyWeb != undefined && array_contains(webSlotIndices, slotIndex)) ? slotSpriteEmptyWeb : slotSpriteEmpty
                     if (emptySprite != undefined) { 
                         draw_sprite_stretched(emptySprite, 
@@ -573,7 +575,7 @@ function Panel(config) constructor {
                             slotRect.sh)
                     }
                     break
-                case "filled":
+                case SlotState.Filled:
                     if (cardRenderer != undefined) {
                         cardRenderer(slot, slotRect, selectedSlot == slotIndex)
                         break
@@ -694,7 +696,7 @@ function Panel(config) constructor {
 
         draw_set_color(c_white)
         draw_set_font(oldFont)
-    };
+    }
 }
 
 // Отрисовка карты
@@ -705,7 +707,7 @@ function drawCard(card, cardX, cardY, cardW, cardH, isSelected = false, alpha = 
     drawCardFace(card, cardX + cardW * 0.5, cardY + cardH * 0.5, cardW, cardH, 0, 1, alpha, isSelected, tint)
 }
 
-// подпись NEW для новых карт (для аркадного режима)
+// подпись NEW для новых карт для аркадного режима
 function drawSlotNewMarker(card, rect) {
     var token = (card.energy >= 2) ? sprCostTwoEnergy : sprCostEnergy
     var scaleX = rect.sw / sprite_get_width(card.cardBaseSpr)
@@ -728,7 +730,7 @@ function drawSlotNewMarker(card, rect) {
     draw_set_color(c_white)
 }
 
-// Оверлеи слота коллекции: затемнение, иконка владельца и число копий
+// затемнение, иконка владельца и число копий
 function drawSlotOverlays(slot, rect) {
     // иконка владельца 
     if (slot.ownerIcon != noone && sprite_exists(slot.ownerIcon)) {

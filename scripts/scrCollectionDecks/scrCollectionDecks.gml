@@ -296,7 +296,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
 
         // свободные копии — обычный слот с числом, можно добавлять
         if (freeCount > 0) {
-            var newSlot = new Slot("filled", card)
+            var newSlot = new Slot(SlotState.Filled, card)
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = freeCount
             newSlot.addable = true
@@ -305,7 +305,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
         }
         // копии в текущей деке — иконка владельца, добавлять нельзя
         if (inCurrent > 0) {
-            var newSlot = new Slot("filled", card)
+            var newSlot = new Slot(SlotState.Filled, card)
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = inCurrent
             newSlot.ownerIcon = characterIcon(currentCharacter)
@@ -315,7 +315,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
         // копии в чужих деках — затемнены, добавлять нельзя
         for (var otherIndex = 0; otherIndex < array_length(otherCharacters); otherIndex++) {
             if (inOthers[otherIndex] <= 0) { continue }
-            var newSlot = new Slot("filled", card)
+            var newSlot = new Slot(SlotState.Filled, card)
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = inOthers[otherIndex]
             newSlot.dimmed = true
@@ -328,7 +328,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
     // добить пустыми до минимум 20 слотов
     var count = array_length(slots)
     var totalSlots = max(ceil(20 / cols) * cols, ceil(count / cols) * cols)
-    repeat (totalSlots - count) array_push(slots, new Slot("empty"))
+    repeat (totalSlots - count) array_push(slots, new Slot(SlotState.Empty))
 
     return slots
 }
@@ -416,7 +416,7 @@ function buildDeckSlots(character, total = DECK_CAPACITY) {
     var slots = []
     for (var slotIndex = 0; slotIndex < total; slotIndex++) {
         if (slotIndex < array_length(fixedRefs)) {
-            var fixedSlot = new Slot("filled", cardFromRef(fixedRefs[slotIndex]))
+            var fixedSlot = new Slot(SlotState.Filled, cardFromRef(fixedRefs[slotIndex]))
             fixedSlot.ref = fixedRefs[slotIndex]
             fixedSlot.fixed = true
             fixedSlot.ownerIcon = characterIcon(character)
@@ -424,16 +424,16 @@ function buildDeckSlots(character, total = DECK_CAPACITY) {
             continue
         }
         if (slotIndex >= deck.unlocked) { 
-            array_push(slots, new Slot("locked"))
+            array_push(slots, new Slot(SlotState.Locked))
             continue 
         }
         var cardRef = deckSlotRef(character, slotIndex)
         if (cardRef != undefined) { 
-            var newSlot = new Slot("filled", cardFromRef(cardRef))
+            var newSlot = new Slot(SlotState.Filled, cardFromRef(cardRef))
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             array_push(slots, newSlot) 
         }
-        else { array_push(slots, new Slot("empty")) }
+        else { array_push(slots, new Slot(SlotState.Empty)) }
     }
     return slots
 }

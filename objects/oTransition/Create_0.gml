@@ -1,5 +1,5 @@
 alpha = 0;
 speed = 0.05;
-state = "idle";
+state = TransitionState.Idle;
 
 target_room = noone;

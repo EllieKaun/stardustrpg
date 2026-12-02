@@ -61,10 +61,15 @@ buildMainMenu = function() {
         }
     }))
     array_push(items, new MenuItem(loc("menu.album"), noone, noone, function(it) { openAlbum() }))
-    if (file_exists(ARCADE_SAVE_FILE)) {
-        array_push(items, new MenuItem(loc("menu.arcadeContinue"), noone, noone, function(it) { arcadeResumeRun() }))
-    }
-    array_push(items, new MenuItem(loc("menu.arcade"), noone, noone, function(it) { arcadeOpenCharacterSelect() }))
+    array_push(items, new MenuItem(loc("menu.arcade"), noone, noone, function(it) {
+        if (file_exists(ARCADE_SAVE_FILE)) {
+            confirmPrompt = loc("menu.arcadeResumePrompt")
+            menu = buildArcadeMenu()
+            menuCooldown = 2
+        } else {
+            arcadeOpenCharacterSelect()
+        }
+    }))
     array_push(items, new MenuItem(loc("menu.settings"), noone, noone, function(it) { openSettings() }))
     array_push(items, new MenuItem(loc("menu.quit"), noone, noone, function(it) { game_end() }))
     menuConfig.spacing = min(menuMaxSpacing, menuMaxHeight / (array_length(items) - 1))
@@ -81,6 +86,47 @@ buildConfirmMenu = function() {
         }),
         new MenuItem(loc("menu.yesNewGame"), noone, noone, function(it) {
             startNewGameNow()
+        })
+    ], menuConfig)
+}
+
+buildArcadeMenu = function() {
+    menuConfig.spacing = menuMaxSpacing
+    return new Menu([
+        new MenuItem(loc("menu.arcadeContinue"), noone, noone, function(it) {
+            if (!arcadeResumeRun()) {
+                confirmPrompt = ""
+                menu = buildMainMenu()
+                menuCooldown = 2
+                arcadeOpenCharacterSelect()
+            }
+        }),
+        new MenuItem(loc("menu.arcadeNewRun"), noone, noone, function(it) {
+            confirmPrompt = loc("menu.arcadeOverwrite")
+            menu = buildArcadeNewRunConfirm()
+            menuCooldown = 2
+        }),
+        new MenuItem(loc("menu.back"), noone, noone, function(it) {
+            confirmPrompt = ""
+            menu = buildMainMenu()
+            menuCooldown = 2
+        })
+    ], menuConfig)
+}
+
+buildArcadeNewRunConfirm = function() {
+    menuConfig.spacing = menuMaxSpacing
+    return new Menu([
+        new MenuItem(loc("menu.back"), noone, noone, function(it) {
+            confirmPrompt = loc("menu.arcadeResumePrompt")
+            menu = buildArcadeMenu()
+            menuCooldown = 2
+        }),
+        new MenuItem(loc("menu.arcadeNewRun"), noone, noone, function(it) {
+            confirmPrompt = ""
+            menu = buildMainMenu()
+            menuCooldown = 2
+            arcadeOpenCharacterSelect()
         })
     ], menuConfig)
 }

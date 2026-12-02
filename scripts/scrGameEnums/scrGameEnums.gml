@@ -61,6 +61,8 @@ enum QuestState {
     Completed
 }
 
+enum TransitionState { Idle, FadeIn, FadeOut }
+
 enum QuestObjectiveType {
     Collect,
     ObtainItem

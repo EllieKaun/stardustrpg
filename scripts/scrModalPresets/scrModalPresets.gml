@@ -80,7 +80,7 @@ function modalDialogContentArea(modalWindow, panel) {
     var padX = 10 * scaleToGui
     var padY = 5 * scaleToGui
     var line = modalWindow.page()
-    var onLeft = (line[$ "side"] != "right")
+    var onLeft = (line[$ "side"] != DialogSide.Right)
     return {
         x: panel.x + (onLeft ? portraitSpace : padX),
         y: panel.y + padY,
@@ -102,7 +102,7 @@ function modalDrawDialogPortrait(modalWindow, panel) {
     var scaleToGui = guiScale()
     var boxSize = DIALOG_PORTRAIT_SIZE * scaleToGui
     var inset = DIALOG_PORTRAIT_INSET * scaleToGui
-    var onLeft = (line[$ "side"] != "right")
+    var onLeft = (line[$ "side"] != DialogSide.Right)
     var boxX = floor(onLeft ? panel.x + inset : panel.x + panel.w - inset - boxSize)
     var boxY = floor(panel.y - DIALOG_PORTRAIT_OVERHANG * scaleToGui)
     draw_sprite_stretched(sprBoxPortraitBig, 0, boxX, boxY, boxSize, boxSize)
