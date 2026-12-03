@@ -180,6 +180,7 @@
     {"id":{"name":"oSpawner","path":"objects/oSpawner/oSpawner.yy",},},
     {"id":{"name":"oSpawnerManager","path":"objects/oSpawnerManager/oSpawnerManager.yy",},},
     {"id":{"name":"oStump","path":"objects/oStump/oStump.yy",},},
+    {"id":{"name":"oCutscene","path":"objects/oCutscene/oCutscene.yy",},},
     {"id":{"name":"oTransition","path":"objects/oTransition/oTransition.yy",},},
     {"id":{"name":"oTree1","path":"objects/oTree1/oTree1.yy",},},
     {"id":{"name":"oTree2","path":"objects/oTree2/oTree2.yy",},},
@@ -192,6 +193,7 @@
     {"id":{"name":"Starrior","path":"objects/Starrior/Starrior.yy",},},
     {"id":{"name":"ArcadeRoom","path":"rooms/ArcadeRoom/ArcadeRoom.yy",},},
     {"id":{"name":"BattleRoom","path":"rooms/BattleRoom/BattleRoom.yy",},},
+    {"id":{"name":"CutsceneRoom","path":"rooms/CutsceneRoom/CutsceneRoom.yy",},},
     {"id":{"name":"DemoWorld","path":"rooms/DemoWorld/DemoWorld.yy",},},
     {"id":{"name":"MainMenuRoom","path":"rooms/MainMenuRoom/MainMenuRoom.yy",},},
     {"id":{"name":"OverWorldRoom","path":"rooms/OverWorldRoom/OverWorldRoom.yy",},},
@@ -686,6 +688,7 @@
   "resourceVersion":"2.0",
   "RoomOrderNodes":[
     {"roomId":{"name":"MainMenuRoom","path":"rooms/MainMenuRoom/MainMenuRoom.yy",},},
+    {"roomId":{"name":"CutsceneRoom","path":"rooms/CutsceneRoom/CutsceneRoom.yy",},},
     {"roomId":{"name":"DemoWorld","path":"rooms/DemoWorld/DemoWorld.yy",},},
     {"roomId":{"name":"OverWorldRoom","path":"rooms/OverWorldRoom/OverWorldRoom.yy",},},
     {"roomId":{"name":"BattleRoom","path":"rooms/BattleRoom/BattleRoom.yy",},},

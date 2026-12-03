@@ -35,6 +35,7 @@ function locDefineEn() {
 
     translations[$ "menu.continue"] = "Continue"
     translations[$ "menu.newGame"] = "New Game"
+    translations[$ "cutscene.skip"] = "Skip? [Space]"
     translations[$ "menu.album"] = "Album"
     translations[$ "menu.arcade"] = "Survival"
     translations[$ "menu.arcadeContinue"] = "Continue Survival"

@@ -1,5 +1,8 @@
 //// Константы и общие функции
 
+// Вступительная катсцена 
+#macro INTRO_CUTSCENE_VIDEO "cutscene_intro.mp4"
+
 // Сундуки
 #macro CHEST_MAX_COUNT 5 // максимальное количество сундуков на карте
 #macro CHEST_MIN_DISTANCE 180 // минимальная дистанция между сундуками

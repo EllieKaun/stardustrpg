@@ -35,6 +35,7 @@ function locDefineRu() {
 
     translations[$ "menu.continue"] = "Продолжить"
     translations[$ "menu.newGame"] = "Новая игра"
+    translations[$ "cutscene.skip"] = "Пропустить? [Space]"
     translations[$ "menu.album"] = "Альбом"
     translations[$ "menu.arcade"] = "Выживание"
     translations[$ "menu.arcadeContinue"] = "Продолжить забег"

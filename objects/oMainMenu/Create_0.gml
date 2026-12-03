@@ -29,7 +29,7 @@ startNewGameNow = function() {
     global.startNewGame = true
     global.overworldNeedsReset = true
     analyticsNewGame() // аналитика: новая игра
-    room_goto(DemoWorld)
+    room_goto(CutsceneRoom)
 }
 startContinue = function() {
     global.startNewGame = false
