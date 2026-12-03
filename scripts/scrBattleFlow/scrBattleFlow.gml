@@ -42,8 +42,7 @@ function battleEndDelayed(outcome) {
         stepDo(function(ctx) {
             var battleOutcome = ctx.outcome
             with (Battle) {
-                if (battleOutcome == BattleOutcome.Win) { grantBattleRewards() }
-                else { changeBattleState(BattleStates.GameOver) }
+                changeBattleState((battleOutcome == BattleOutcome.Win) ? BattleStates.Victory : BattleStates.GameOver)
             }
         })
     ], { outcome: outcome })
@@ -206,7 +205,7 @@ function doMenuAction(action) {
             skipTurn()
         break
         case BattleMenuAction.Run:
-            if (variable_global_exists("battleNoFlee") && global.battleNoFlee) { break }
+            if (!global.battleEncounter.canFlee) { break }
             changeBattleState(BattleStates.RunConfirm)
         break
         case BattleMenuAction.Info:

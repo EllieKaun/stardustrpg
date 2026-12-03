@@ -184,12 +184,16 @@ function storyMarkSeen(flagName) {
     playerDataSave()
 }
 
+function playerSaveFile() {
+    return variable_global_exists("activeSaveFile") ? global.activeSaveFile : PLAYER_SAVE_FILE
+}
+
 // Сохранить данные о пользователе на устройство
 function playerDataSave() {
     var stringPlayerData = json_stringify(global.playerData)
     var bufPlayerData = buffer_create(string_byte_length(stringPlayerData) + 1, buffer_fixed, 1)
     buffer_write(bufPlayerData, buffer_string, stringPlayerData)
-    buffer_save(bufPlayerData, PLAYER_SAVE_FILE)
+    buffer_save(bufPlayerData, playerSaveFile())
     buffer_delete(bufPlayerData)
 }
 

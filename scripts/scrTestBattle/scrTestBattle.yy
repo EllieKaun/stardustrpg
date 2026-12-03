@@ -5,8 +5,8 @@
   "isDnD":false,
   "name":"scrTestBattle",
   "parent":{
-    "name":"BattleLogic",
-    "path":"folders/BattleDomain/Scripts/BattleLogic.yy",
+    "name":"Test",
+    "path":"folders/BattleDomain/Modes/Test.yy",
   },
   "resourceType":"GMScript",
   "resourceVersion":"2.0",

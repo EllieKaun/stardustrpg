@@ -2,7 +2,7 @@ fpsDebugFrameStart()
 displayRecoverOnFocus()
 appSurfaceSyncToWindow()
 // Пауза по Esc 
-var transitioning = instance_exists(oTransition) && oTransition.state != "idle"
+var transitioning = instance_exists(oTransition) && oTransition.state != TransitionState.Idle
 if (keyboard_check_pressed(vk_escape) && !transitioning) {
     if (instance_exists(oSettingsMenu)) {
         // Esc обрабатывает само меню настроек

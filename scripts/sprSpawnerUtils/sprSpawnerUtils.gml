@@ -68,7 +68,18 @@ function forestRewardPool() {
 // итоговое создание битвы из фабрик
 // introSprite — спрайт катсцены появления босса
 function makeEncounter(enemyCreators, reward, introSprite = undefined) {
-    return { enemyCreators: enemyCreators, reward: reward, introSprite: introSprite }
+    return {
+        enemyCreators: enemyCreators,
+        reward: reward,
+        introSprite: introSprite,
+        mode: new StoryBattleMode(), // правила боя: герои, сила врагов, победа и поражение
+        carryItem: noone,
+        raw: false,
+        isBoss: false,
+        canFlee: true,
+        enemyFirst: false,
+        ignited: false
+    }
 }
 
 // Единый пул композиций врагов в лесу
@@ -139,7 +150,11 @@ function nonLeafFromPool(pool) {
 function winScaledComposition() {
     var difficulty = battleDifficulty()
     var range = enemyCountForLevel(difficulty, difficultyLevel())
-    var enemyCount = range.mn + irandom(range.mx - range.mn)
+    return enemyComposition(range.mn + irandom(range.mx - range.mn))
+}
+
+function enemyComposition(enemyCount) {
+    var difficulty = battleDifficulty()
     var composition = []
     var limitedUsed = false
     var hasLeaf = false

@@ -36,6 +36,7 @@ effects = []
 weaknesses = []
 strengths = []
 effectNotifications = []
+reviveCharges = 0 // запас авто-воскрешений
 ingredients = [] // ингредиенты
 activeIngredient = undefined // текущий ингредиент
 bonusHp = 0 // Избыточное хп
@@ -141,6 +142,10 @@ function applyDamage(value, big = false) {
     value -= absorbed
 
     hp -= value
+    if (hp <= 0 && reviveCharges > 0) {
+        reviveCharges -= 1
+        hp = round(maxHp * REVIVE_HP_SHARE)
+    }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)
     }

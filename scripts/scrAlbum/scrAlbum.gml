@@ -9,7 +9,7 @@ function buildAlbumSlots() {
         var card = cardFromRef(cardRef)
         if (card == undefined) { continue }
         if (card.cardAlbumSpr == noone || !sprite_exists(card.cardAlbumSpr)) { continue }
-        var newSlot = new Slot("filled", card)
+        var newSlot = new Slot(SlotState.Filled, card)
         newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
         newSlot.count = cardRef.count
         newSlot.addable = false

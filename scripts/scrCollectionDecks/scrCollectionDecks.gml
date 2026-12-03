@@ -22,6 +22,7 @@ function deckOf(character) {
 }
 
 function deckCharacters() {
+    if (variable_struct_exists(global.playerData, "party")) { return global.playerData.party }
     var characters = [Characters.Lana, Characters.Viv]
     var companion = activeCompanion()
     if (companion != COMPANION_NONE) { array_push(characters, companion) }
@@ -45,6 +46,33 @@ function unlockCard(cardIdentifier, rarity = CardsRarity.Default, count = 1) {
     } else {
         collection[$ keyOfCard] = { id: cardIdentifier, rarity: rarity, count: count }
     }
+}
+
+// пометить карту как новая
+function markCardNew(cardIdentifier, rarity = CardsRarity.Default) {
+    var keyOfCard = collectionKey(cardIdentifier, rarity)
+    var collection = global.playerData.collection
+    if (variable_struct_exists(collection, keyOfCard)) { 
+        collection[$ keyOfCard][$ "new"] = true 
+    }
+}
+
+// снять метку новая
+function clearCardNew(cardIdentifier, rarity = CardsRarity.Default) {
+    var keyOfCard = collectionKey(cardIdentifier, rarity)
+    var collection = global.playerData.collection
+    if (variable_struct_exists(collection, keyOfCard)) { 
+        collection[$ keyOfCard][$ "new"] = false
+    }
+}
+
+// Забрать карту у пользователя
+function removeOwnedCard(cardIdentifier, rarity = CardsRarity.Default, count = 1) {
+    var keyOfCard = collectionKey(cardIdentifier, rarity)
+    var collection = global.playerData.collection
+    if (!variable_struct_exists(collection, keyOfCard)) { return }
+    collection[$ keyOfCard].count -= count
+    if (collection[$ keyOfCard].count <= 0) { variable_struct_remove(collection, keyOfCard) }
 }
 
 // Проверка, есть ли карта с ид
@@ -201,6 +229,7 @@ function characterIcon(character) {
 function deckPutCard(character, slot, ref) {
     var isDeckSlotSet = setDeckSlot(character, slot, ref.id, ref.rarity)
     if (isDeckSlotSet) {
+        clearCardNew(ref.id, ref.rarity)
         analyticsAddToDeck(characterKey(character), ref.id, ref.rarity)
     }
     return isDeckSlotSet
@@ -267,15 +296,16 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
 
         // свободные копии — обычный слот с числом, можно добавлять
         if (freeCount > 0) {
-            var newSlot = new Slot("filled", card)
+            var newSlot = new Slot(SlotState.Filled, card)
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = freeCount
             newSlot.addable = true
+            newSlot.isNew = (cardRef[$ "new"] == true)
             array_push(slots, newSlot)
         }
         // копии в текущей деке — иконка владельца, добавлять нельзя
         if (inCurrent > 0) {
-            var newSlot = new Slot("filled", card)
+            var newSlot = new Slot(SlotState.Filled, card)
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = inCurrent
             newSlot.ownerIcon = characterIcon(currentCharacter)
@@ -285,7 +315,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
         // копии в чужих деках — затемнены, добавлять нельзя
         for (var otherIndex = 0; otherIndex < array_length(otherCharacters); otherIndex++) {
             if (inOthers[otherIndex] <= 0) { continue }
-            var newSlot = new Slot("filled", card)
+            var newSlot = new Slot(SlotState.Filled, card)
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             newSlot.count = inOthers[otherIndex]
             newSlot.dimmed = true
@@ -298,7 +328,7 @@ function buildCollectionSlots(category = undefined, cols = 4, currentCharacter =
     // добить пустыми до минимум 20 слотов
     var count = array_length(slots)
     var totalSlots = max(ceil(20 / cols) * cols, ceil(count / cols) * cols)
-    repeat (totalSlots - count) array_push(slots, new Slot("empty"))
+    repeat (totalSlots - count) array_push(slots, new Slot(SlotState.Empty))
 
     return slots
 }
@@ -337,6 +367,7 @@ function cardCategoryTab(category) {
 }
 
 function collectibleCardIds() {
+    if (variable_struct_exists(global.playerData, "collectibleIds")) { return global.playerData.collectibleIds }
     var content = zoneContent()
     var ids = []
     appendRewardIds(ids, content.rewardAlways)
@@ -385,7 +416,7 @@ function buildDeckSlots(character, total = DECK_CAPACITY) {
     var slots = []
     for (var slotIndex = 0; slotIndex < total; slotIndex++) {
         if (slotIndex < array_length(fixedRefs)) {
-            var fixedSlot = new Slot("filled", cardFromRef(fixedRefs[slotIndex]))
+            var fixedSlot = new Slot(SlotState.Filled, cardFromRef(fixedRefs[slotIndex]))
             fixedSlot.ref = fixedRefs[slotIndex]
             fixedSlot.fixed = true
             fixedSlot.ownerIcon = characterIcon(character)
@@ -393,16 +424,16 @@ function buildDeckSlots(character, total = DECK_CAPACITY) {
             continue
         }
         if (slotIndex >= deck.unlocked) { 
-            array_push(slots, new Slot("locked"))
+            array_push(slots, new Slot(SlotState.Locked))
             continue 
         }
         var cardRef = deckSlotRef(character, slotIndex)
         if (cardRef != undefined) { 
-            var newSlot = new Slot("filled", cardFromRef(cardRef))
+            var newSlot = new Slot(SlotState.Filled, cardFromRef(cardRef))
             newSlot.ref = { id: cardRef.id, rarity: cardRef.rarity }
             array_push(slots, newSlot) 
         }
-        else { array_push(slots, new Slot("empty")) }
+        else { array_push(slots, new Slot(SlotState.Empty)) }
     }
     return slots
 }

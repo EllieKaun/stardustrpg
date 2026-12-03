@@ -61,6 +61,13 @@ enum QuestState {
     Completed
 }
 
+enum TransitionState { Idle, FadeIn, FadeOut }
+
+enum CutsceneState { // Вступительная катсцена
+    Playing,
+    AskSkip
+}
+
 enum QuestObjectiveType {
     Collect,
     ObtainItem

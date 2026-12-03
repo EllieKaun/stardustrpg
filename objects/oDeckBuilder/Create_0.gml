@@ -57,7 +57,7 @@ refreshDeckTabs = function() {
     deckPanel.tabs = tabs
     var editingIndex = array_get_index(deckTabCharacters, editingCharacter)
     if (editingIndex < 0) {
-        editingCharacter = Characters.Lana
+        editingCharacter = deckTabCharacters[0]
         editingIndex = 0
     }
     deckPanel.activeTab = editingIndex
@@ -144,7 +144,7 @@ collectionPanel = new Panel({
             }
             var sourceSlot = panel.slots[slotIndex]
             // Если в слоте нет карты, или карта не существует, или слот залоченный
-            if (sourceSlot.state != "filled" || sourceSlot.ref == undefined || !sourceSlot.addable) { 
+            if (sourceSlot.state != SlotState.Filled || sourceSlot.ref == undefined || !sourceSlot.addable) { 
                 return
             }
 
@@ -213,7 +213,7 @@ deckPanel = new Panel({
             }
             var slot = panel.slots[slotIndex]
             // Если карты нет в слоте, ничего не делаем
-            if (slot.state != "filled" || slot.fixed) {
+            if (slot.state != SlotState.Filled || slot.fixed) {
                  return 
             }
             deckRemoveCard(editingCharacter, slotIndex)
@@ -364,14 +364,14 @@ collectionSource = {
             }
                 
             var slot = collectionPanel.slots[index]
-            if (slot.state == "filled" && slot.addable) {
+            if (slot.state == SlotState.Filled && slot.addable) {
                 return {
                     kind: "card",
                     card: slot.card, 
                     ref: slot.ref,
                     source: collectionSource,
                     data: {
-                        panel: "collection",
+                        panel: Panels.Collection,
                         slotIndex: index,
                         rect: collectionPanel.getSlotRect(index)
                     }
@@ -396,14 +396,14 @@ deckSource = {
             }
                 
             var slot = deckPanel.slots[index]
-            if (slot.state == "filled" && !slot.fixed) {
+            if (slot.state == SlotState.Filled && !slot.fixed) {
                 return {
                     kind: "card",
                     card: slot.card, 
                     ref: slot.ref,
                     source: deckSource,
                     data: {
-                        panel: "deck",
+                        panel: Panels.Deck,
                         slotIndex: index,
                         rect: deckPanel.getSlotRect(index)
                     }
@@ -434,7 +434,7 @@ collectionTarget = {
     },
     accepts: function (payload, ctx) {
         with (oDeckBuilder) {
-            if (payload.data.panel != "deck") { return false }
+            if (payload.data.panel != Panels.Deck) { return false }
                 
             return true
         }
@@ -466,9 +466,9 @@ deckSlotTarget = {
     accepts: function(payload, ctx) {
         with (oDeckBuilder) {
             var targetSlot = deckPanel.slots[ctx.slotIndex]
-            if (targetSlot.state == "locked" || targetSlot.fixed) { return false }
-            if (payload.data.panel == "collection") { return true }
-            if (payload.data.panel == "deck" && ctx.slotIndex != payload.data.slotIndex) { return true }
+            if (targetSlot.state == SlotState.Locked || targetSlot.fixed) { return false }
+            if (payload.data.panel == Panels.Collection) { return true }
+            if (payload.data.panel == Panels.Deck && ctx.slotIndex != payload.data.slotIndex) { return true }
             return false
         }
     },
@@ -476,11 +476,11 @@ deckSlotTarget = {
         with (oDeckBuilder) {
             var result = false
             
-            if (payload.data.panel == "collection") {
+            if (payload.data.panel == Panels.Collection) {
                 result = deckPutCard(editingCharacter, ctx.slotIndex, payload.ref)
             }
                 
-            if (payload.data.panel == "deck" && ctx.slotIndex != payload.data.slotIndex) {
+            if (payload.data.panel == Panels.Deck && ctx.slotIndex != payload.data.slotIndex) {
                 result = deckMoveCard(
                     editingCharacter, 
                     payload.data.slotIndex,

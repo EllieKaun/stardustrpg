@@ -196,6 +196,61 @@ function modalBlockInit() {
         }
     })
 
+    // выбор награды: настоящая карта или карточка-плитка (подпись, иконка, +N)
+    variable_struct_set(global.modalBlocks, "rewardChoice", {
+        draw: function(block, modalWindow, rect) {
+            var scaleToGui = guiScale()
+            var count = array_length(block.items)
+            var cardGap = 16 * scaleToGui
+            var headroom = rewardTileHeadroom()
+            var cardH = rect.h * 0.8 / (1 + headroom)
+            var cardW = floor(min(cardH * 2 / 3, (rect.w - (count - 1) * cardGap) / count))
+            cardH = floor(cardW * 3 / 2)
+            var startX = rect.x + (rect.w - (count * cardW + (count - 1) * cardGap)) / 2
+            var startY = floor(rect.y + (rect.h - cardH) / 2 + cardH * headroom / 2)
+            for (var itemIndex = 0; itemIndex < count; itemIndex++) {
+                var item = block.items[itemIndex]
+                var cardX = floor(startX + itemIndex * (cardW + cardGap))
+                var isSelected = (modalWindow.cursor == item.index)
+                var cardY = isSelected ? startY - 3 * scaleToGui : startY
+                modalWindow.addItemRect(item, cardX, startY, cardW, cardH)
+                if (item[$ "card"] != undefined) {
+                    drawCard(item.card, cardX, cardY, cardW, cardH, isSelected, 1)
+                } else {
+                    drawRewardTile(item, cardX, cardY, cardW, cardH, isSelected)
+                }
+            }
+        }
+    })
+
+    // выбор персонажа по портрету
+    variable_struct_set(global.modalBlocks, "portraitChoice", {
+        draw: function(block, modalWindow, rect) {
+            var scaleToGui = guiScale()
+            var count = array_length(block.items)
+            var portraitGap = 14 * scaleToGui
+            var nameH = 14 * scaleToGui
+            var boxSize = floor(min(rect.h - nameH, (rect.w - portraitGap * (count - 1)) / count))
+            var frameSize = ceil(boxSize / sprite_get_width(sprBoxPortraitBig))
+            var outlineSize = max(2, round(scaleToGui))
+            var startX = rect.x + (rect.w - (boxSize * count + portraitGap * (count - 1))) / 2
+            var boxY = floor(rect.y + (rect.h - boxSize - nameH) / 2)
+            draw_set_halign(fa_center)
+            draw_set_valign(fa_middle)
+            for (var itemIndex = 0; itemIndex < count; itemIndex++) {
+                var item = block.items[itemIndex]
+                var boxX = floor(startX + itemIndex * (boxSize + portraitGap))
+                var isSelected = (modalWindow.cursor == item.index)
+                modalWindow.addItemRect(item, boxX, boxY, boxSize, boxSize + nameH)
+                if (isSelected) { drawStretchedOutline(sprBoxPortraitBig, boxX, boxY, boxSize, boxSize, c_yellow, outlineSize) }
+                draw_sprite_stretched(sprBoxPortraitBig, 0, boxX, boxY, boxSize, boxSize)
+                draw_sprite_stretched(item.sprite, 0, boxX + frameSize, boxY + frameSize, boxSize - frameSize * 2, boxSize - frameSize * 2)
+                draw_set_color(isSelected ? c_yellow : c_white)
+                drawUiText(boxX + boxSize / 2, boxY + boxSize + nameH * 0.6, item.label, nameH * 0.85, boxSize + portraitGap)
+            }
+        }
+    })
+
     // инфо панель в бою
     variable_struct_set(global.modalBlocks, "lines", {
         draw: function(block, modalWindow, rect) {
@@ -298,6 +353,71 @@ function ModalOptions(items, params = {}) {
 
 function ModalCardChoice(items, params = {}) {
     return modalBlock("cardChoice", modalMerge({ items: items }, params))
+}
+
+// items: { card } или { title, icon, amount }, при amount > 0 рисуется +1, плюс onSelect
+function ModalRewardChoice(items, params = {}) {
+    return modalBlock("rewardChoice", modalMerge({ items: items }, params))
+}
+
+// Доля высоты карты над ней, которую занимает надпись +1 у плитки награды
+function rewardTileHeadroom() {
+    var bodyTop = sprite_get_bbox_top(sprSurvivalRewardCard)
+    return bodyTop / (sprite_get_height(sprSurvivalRewardCard) - bodyTop)
+}
+
+// Плитка награды по шаблону: тело карты в cardX..cardH, значок +1 выступает над ним
+function drawRewardTile(item, cardX, cardY, cardW, cardH, isSelected) {
+    var tile = sprSurvivalRewardCard
+    var bodyTop = sprite_get_bbox_top(tile)
+    var unitX = cardW / sprite_get_width(tile)
+    var unitY = cardH / (sprite_get_height(tile) - bodyTop)
+    var spriteY = cardY - bodyTop * unitY
+    var spriteH = sprite_get_height(tile) * unitY
+    if (isSelected) {
+        drawStretchedOutline(tile, cardX, spriteY, cardW, spriteH, c_yellow, max(2, round(guiScale())))
+    }
+    draw_sprite_stretched(tile, 0, cardX, spriteY, cardW, spriteH)
+
+    var icon = item[$ "icon"] ?? noone
+    var hasIcon = (icon != noone && sprite_exists(icon))
+    var centerX = cardX + cardW / 2
+
+    // подпись
+    var title = item[$ "title"] ?? ""
+    var fitted = fitWrappedText(title, cardW * 0.8, cardH * 0.3, REWARD_TILE_TEXT_LINE_H * guiScale())
+    if (fitted != undefined) {
+        var prevFont = draw_get_font()
+        draw_set_font(fitted.font)
+        draw_set_halign(fa_center)
+        draw_set_valign(fa_middle)
+        draw_set_color(c_white)
+        var titleY = cardY + cardH * (hasIcon ? 0.4 : 0.45)
+        draw_text_transformed(floor(centerX), floor(titleY), fitted.text, fitted.scale, fitted.scale, 0)
+        draw_set_font(prevFont)
+    }
+
+    // иконка, центрируем по видимой части спрайта
+    if (hasIcon) {
+        var iconCenterX = (sprite_get_bbox_left(icon) + sprite_get_bbox_right(icon) + 1) / 2 - sprite_get_xoffset(icon)
+        var iconCenterY = (sprite_get_bbox_top(icon) + sprite_get_bbox_bottom(icon) + 1) / 2 - sprite_get_yoffset(icon)
+        draw_sprite_ext(icon, 0,
+            centerX - iconCenterX * unitX,
+            cardY + cardH * 0.66 - iconCenterY * unitY,
+            unitX, unitY, 0, c_white, 1)
+    }
+
+    // Любая прибавка показывается значком +1
+    if ((item[$ "amount"] ?? 0) > 0) {
+        draw_sprite_stretched(sprSurvivalPlusOne, 0, cardX, spriteY, cardW, spriteH)
+    }
+    draw_set_halign(fa_left)
+    draw_set_valign(fa_top)
+    draw_set_color(c_white)
+}
+
+function ModalPortraitChoice(items, params = {}) {
+    return modalBlock("portraitChoice", modalMerge({ items: items }, params))
 }
 
 function ModalLines(rows, params = {}) {

@@ -12,7 +12,7 @@
 #macro SHOP_CARD_PRICE 100 // цены карты
 #macro SHOP_SLOT_BASE 100 // цена слота декбилдера
 #macro SHOP_SLOT_GROWTH 1.5 // во сколько раз увеличивается цена слота
-#macro SHOP_PACK_PRICE 100
+#macro SHOP_PACK_PRICE 100 // цена пака в магазине
 #macro SHOP_STAR_PACK_PRICE 50 // бустер пак со звёздными картами
 
 // Сундуки
@@ -21,8 +21,8 @@
 
 // Награды
 #macro REWARD_DUPLICATE_FALLOFF 0.5 // падение шанса выпадения дубликата карты как награды
-#macro REWARD_DEFAULT_RARITY_ONLY true
-#macro SHOW_FPS_DEBUG false // счётчик FPS и лагов в углу экрана (F8 - vsync, F9 - sleep margin)
+#macro REWARD_DEFAULT_RARITY_ONLY true 
+#macro SHOW_FPS_DEBUG false // счётчик FPS и лагов
 
 // Сложность врагов
 #macro ENEMY_WIN_BONUS 2 // рост силы врагов
@@ -30,18 +30,19 @@
 #macro SPEAR_BATTLE_BONUS 15  // сложность врагов с капьем
 #macro ENEMY_DAMAGE_CAP 20 // максимальный урон врага по герою до победы над марионеткой
 
-// Слабые места: модификатор урона (слабость +, сила −) и бонус к шансу статуса
-#macro WEAKNESS_DAMAGE_MODIFIER 1.0
-#macro NEGATIVE_EFFECT_MIN_DURATION 2 // дебаффы и негативные статусы держатся минимум столько ходов
+// Слабые места
+#macro WEAKNESS_DAMAGE_MODIFIER 1.0 // модификатор урона (слабость увеличение, сила уменьшение)
+#macro NEGATIVE_EFFECT_MIN_DURATION 2 // минимальная длительность негативных эффектов
 
-#macro WEAK_SPOT_IMPACT_FADE_IN 10
-#macro WEAK_SPOT_IMPACT_HOLD 60
-#macro WEAK_SPOT_IMPACT_FADE_OUT 20
-#macro WEAK_SPOT_IMPACT_DIM 0.55
-#macro WEAK_SPOT_DAMAGE_TEXT_SCALE 1.8
-#macro STUN_LABEL_TEXT_SCALE 0.6
+// Анимация появления удара по слабым местам
+#macro WEAK_SPOT_IMPACT_FADE_IN 10 // появление фрейма атаки в кадрах
+#macro WEAK_SPOT_IMPACT_HOLD 60 // длительность фрейма атаки в кадрах 
+#macro WEAK_SPOT_IMPACT_FADE_OUT 20 // исчезновение фрейма атаки в кадрах 
+#macro WEAK_SPOT_IMPACT_DIM 0.55 // затемнение экрана атаки
+#macro WEAK_SPOT_DAMAGE_TEXT_SCALE 1.8 // увеличение текста урона при попадании в слабое место
+#macro STUN_LABEL_TEXT_SCALE 0.6 // уменьшение текста стана при попадании
 
-#macro CARD_MANA_COST_MULTIPLIER 2
+#macro CARD_MANA_COST_MULTIPLIER 2 // TODO: избавиться
 
 // Константы светлячков
 #macro CAMERA_FOLLOW_SMOOTHING 6
@@ -59,7 +60,7 @@
 #macro FIREFLY_SPAWN_DISTANCE 240
 #macro FIREFLY_DESPAWN_DISTANCE 300
 
-// Скейл карт от руки
+// Скейл карт от руки для карт масштабирования урона
 #macro HAND_SCALING_STEP 2
 #macro MAX_CARDS_IN_HAND 8
 #macro FOREST_RANDOM_POTION_CARDS 3
@@ -81,6 +82,27 @@
 
 #macro AI_PUPPET_VALUE 8
 #macro AI_BOSS_SUMMON_HP_FRACTION 0.3
+
+// Доля здоровья после авто-воскрешения
+#macro REVIVE_HP_SHARE 0.5
+
+// Аркадный режим
+#macro ARCADE_SAVE_FILE "arcade_mode.json"
+#macro ARCADE_META_FILE "arcade_meta.json"
+#macro ARCADE_TOTAL_BATTLES 40
+#macro ARCADE_IGNITE_EVERY 10
+#macro ARCADE_START_SLOTS 5
+#macro ARCADE_ENERGY_PER_TURN 2
+#macro ARCADE_POSTBATTLE_RESTORE 0.20
+#macro ARCADE_ENEMY_CARDS 6
+#macro ARCADE_ENEMY_MULT_MAX 4 // множитель статов врагов в последнем бою
+#macro ARCADE_ENEMIES_MIN 2
+#macro ARCADE_ENEMIES_MAX 4
+#macro ARCADE_HIGH_REWARD_CHANCE 0.1
+#macro ARCADE_FULLRESTORE_WEIGHT 1
+#macro ARCADE_COMMON_WEIGHT 3
+#macro ARCADE_MIN_DECK 5
+#macro ARCADE_STAT_STEP { maxHp: 10, maxMana: 10, strength: 1, intelligence: 1, guts: 1, aura: 1 }
 
 function cardBalance() {
     return {
@@ -123,9 +145,8 @@ function currentZoneId() {
     return ZoneId.Forest
 }
 
-function difficultyLevel(encounter = undefined) {
-    var bonus = (encounter != undefined && variable_struct_exists(encounter, "difficultyBonus")) ? encounter.difficultyBonus : 0
-    return round(stageFrac() * zoneProgression(currentZoneId()).maxLevel) + bonus
+function difficultyLevel() {
+    return round(stageFrac() * zoneProgression(currentZoneId()).maxLevel)
 }
 
 function affixSpriteSlot(assetName) {
@@ -226,7 +247,7 @@ function battleDifficulty(zoneId = undefined) {
                             var base = (level >= 50) ? 0.4 : ((level >= 25) ? 0.2 : 0)
                             return clamp(base + nightValue() * 0.2, 0, 1)
                         },
-                        statMult: { strength: 5, hp: 3, maxHp: 3 },
+                        statMult: { strength: 3, intelligence: 3, hp: 3, maxHp: 3 },
                         mark: "isIgnited",
                         chanceField: "igniteEffectChance",
                         effectChance: 0.1,

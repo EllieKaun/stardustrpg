@@ -416,7 +416,12 @@ function drawPartyPanels(party, activeChar) {
     // Сначала все панели, потом головы
     for (var index = 0; index < array_length(members); index++) {
         var panelY = floor(firstPanelY + index * panelStep)
-        drawPartyPanelBody(panelX, panelY, panelWidth, panelHeight, panelScale, members[index], members[index] == activeChar, sprites)
+        drawPartyPanelBody(panelX, panelY, 
+            panelWidth, panelHeight, 
+            panelScale, 
+            members[index], 
+            members[index] == activeChar, 
+            sprites)
     }
     for (var index = 0; index < array_length(members); index++) {
         var panelY = floor(firstPanelY + index * panelStep)

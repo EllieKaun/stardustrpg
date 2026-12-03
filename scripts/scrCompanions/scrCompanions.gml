@@ -46,14 +46,6 @@ function companionWorldObject(character) {
     }
 }
 
-function createCompanionStarrior(character) {
-    switch (character) {
-        case Characters.Safar: return createSafar()
-        case Characters.Fox: return createFox()
-        default: return noone
-    }
-}
-
 function companionFixedRefs(character) {
     var cardIds = global.CardId
     switch (character) {

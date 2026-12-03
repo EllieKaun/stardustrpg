@@ -45,23 +45,13 @@ startChestBattle = function() {
     global.fightEnemy = noone
     global.returningFromBattle = true
     global.battleSection = Section.TopLeft
-    global.battleEncounter = makeEncounter(winScaledComposition(), forestRewardPool())
-    global.battleEncounter.noIgnite = true
-    global.battleNoFlee = true
-    global.battleIsIgnited = false
-    global.battleEnemyFirst = true // враги нападают первыми
-    global.returnRoom = room
+    var encounter = makeEncounter(winScaledComposition(), forestRewardPool())
+    encounter.canFlee = false
+    encounter.enemyFirst = true // враги нападают первыми
     global.returnX = leader.x
     global.returnY = leader.y
     leader.can_move = false
-    if (instance_exists(oGameController)) {
-        oGameController.beginBattleEntry(noone, BattleRoom)
-    } else {
-        with (oTransition) {
-            target_room = BattleRoom
-            state = "fade_out"
-        }
-    }
+    launchBattle(encounter)
 }
 
 changeChestState = function(newState) {

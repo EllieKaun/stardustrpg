@@ -11,7 +11,7 @@ function ShopItem(_kind, _price) constructor {
     character = undefined
     descLines = []
     cardSet = undefined
-    state = "filled"
+    state = SlotState.Filled
 }
 
 function shopPackSets() {
@@ -468,7 +468,7 @@ function Shop(_config) constructor {
         if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) {
             if (selectedSlot >= 0 && selectedSlot < array_length(slots)) {
                 var slot = slots[selectedSlot]
-                if (slot.state != "locked" && onSlotClick != undefined) { onSlotClick(self, selectedSlot) }
+                if (slot.state != SlotState.Locked && onSlotClick != undefined) { onSlotClick(self, selectedSlot) }
             }
         }
 
@@ -521,7 +521,7 @@ function Shop(_config) constructor {
                     selectedSlot = i
                     cursorRow = i
                     var slot = slots[i]
-                    if (slot.state != "locked" && onSlotClick != undefined) { onSlotClick(self, i) }
+                    if (slot.state != SlotState.Locked && onSlotClick != undefined) { onSlotClick(self, i) }
                 }
                 break
             }
