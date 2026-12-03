@@ -1,15 +1,16 @@
-if (inputCooldown > 0) {
-    inputCooldown--
-    exit
-}
-
-if (videoReady) {
+if (videoOpen) {
     var status = video_get_status()
     if (status == video_status_playing) { videoStarted = true }
-    if (videoStarted && status == video_status_stopped) {
+    // Запасной выход, если событие конца видео не пришло
+    if (videoStarted && status == video_status_closed) {
         finishCutscene()
         exit
     }
+}
+
+if (inputCooldown > 0) {
+    inputCooldown--
+    exit
 }
 
 var anyPressed = keyboard_check_pressed(vk_anykey) || mouse_check_button_pressed(mb_any)

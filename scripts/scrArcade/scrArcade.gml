@@ -363,42 +363,43 @@ function arcadeRollRewardOptions(count) {
 
 function arcadeOpenRewardChoice() {
     if (arcadeData().arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
-        arcadeOpenHighRewardChoice()
+        var highRewards = []
+        for (var which = 0; which < 3; which++) { array_push(highRewards, arcadeHighReward(which)) }
+        arcadeOpenRewards(loc("arcade.highRewardTitle"), highRewards)
         return
     }
-    var rewards = arcadeRollRewardOptions(2)
-    var options = []
-    for (var rewardIndex = 0; rewardIndex < array_length(rewards); rewardIndex++) {
-        array_push(options, {
-            label: rewards[rewardIndex].label,
-            onSelect: method({ reward: rewards[rewardIndex] }, function() {
-                reward.apply()
-                arcadeAfterReward()
-            })
-        })
-    }
-    modalOpen(modalPopup(loc("arcade.rewardTitle"), 
-            [ModalOptions(options, { maxLineH: 20 })], 
-            [], 
-            { navAxis: "vertical", heightFrac: 0.42 }))
+    arcadeOpenRewards(loc("arcade.rewardTitle"), arcadeRollRewardOptions(2))
 }
 
-function arcadeOpenHighRewardChoice() {
-    var options = []
-    for (var which = 0; which < 3; which++) {
-        var reward = arcadeHighReward(which)
-        array_push(options, {
-            label: reward.label,
+// Награды карточками по шаблону: { card } или { title, icon, amount }
+function arcadeOpenRewards(subtitle, rewards) {
+    var items = []
+    for (var rewardIndex = 0; rewardIndex < array_length(rewards); rewardIndex++) {
+        var reward = rewards[rewardIndex]
+        array_push(items, {
+            card: reward[$ "card"],
+            title: reward[$ "title"] ?? reward.label,
+            icon: reward[$ "icon"] ?? noone,
+            amount: reward[$ "amount"] ?? 0,
             onSelect: method({ reward: reward }, function() {
                 reward.apply()
                 arcadeAfterReward()
             })
         })
     }
-    modalOpen(modalPopup(loc("arcade.highRewardTitle"), 
-            [ModalOptions(options, { maxLineH: 20 })], 
-            [], 
-            { navAxis: "vertical", heightFrac: 0.42 }))
+    modalOpen(modalRewardChoice(subtitle, items))
+}
+
+function arcadeStatIcon(stat) {
+    switch (stat) {
+        case "strength": return sprSurvivalStr
+        case "intelligence": return sprSurvivalMagic
+        case "guts": return sprSurvivalGuts
+        case "aura": return sprSurvivalAura
+        case "maxHp": return sprSurvivalHp
+        case "maxMana": return sprSurvivalMp
+    }
+    return noone
 }
 
 function arcadeGrantRewardCard(ref) {
@@ -446,7 +447,12 @@ function arcadeCommonReward(kind) {
         case "stat":
             var stats = ["maxHp", "maxMana", "strength", "intelligence", "guts", "aura"]
             var stat = stats[irandom(array_length(stats) - 1)]
-            return { label: loc("arcade.statUp_" + stat), apply: method({ stat: stat }, function() {
+            var statStep = ARCADE_STAT_STEP
+            return { label: loc("arcade.statUp_" + stat),
+                     title: loc("arcade.tile." + stat),
+                     icon: arcadeStatIcon(stat),
+                     amount: statStep[$ stat],
+                     apply: method({ stat: stat }, function() {
                 var step = ARCADE_STAT_STEP
                 var h = arcadeData().arcade.hero
                 h.bonus[$ stat] += step[$ stat]
@@ -454,7 +460,10 @@ function arcadeCommonReward(kind) {
                 if (stat == "maxMana") { h.mana += step[$ stat] }
             })}
         case "fullRestore":
-            return { label: loc("arcade.fullRestore"), apply: method(undefined, function() {
+            return { label: loc("arcade.fullRestore"),
+                     title: loc("arcade.tile.fullRestore"),
+                     icon: sprSurvivalCamp,
+                     apply: method(undefined, function() {
                 arcadeData().arcade.hero.hp = arcadeHeroMaxHp()
                 arcadeData().arcade.hero.mana = arcadeHeroMaxMana()
             })}
@@ -462,7 +471,7 @@ function arcadeCommonReward(kind) {
             var cardRef = rollOneReward(arcadeRewardPool())
             var cardCard = cardFromRef(cardRef)
             var cardLabel = (cardCard != undefined) ? cardDisplayName(cardCard) : loc("arcade.randomCard")
-            return { label: cardLabel, apply: method({ ref: cardRef }, function() {
+            return { label: cardLabel, card: cardCard, apply: method({ ref: cardRef }, function() {
                 arcadeGrantRewardCard(ref)
             })}
     }
@@ -471,16 +480,16 @@ function arcadeCommonReward(kind) {
 function arcadeHighReward(which) {
     switch (which) {
         case 0:
-            return { label: loc("arcade.extraSlot"), apply: method(undefined, function() {
+            return { label: loc("arcade.extraSlot"), title: loc("arcade.tile.extraSlot"), amount: 1, apply: method(undefined, function() {
                 var deck = global.playerData.decks[$ arcadeHeroKey()]
                 deck.unlocked = min(DECK_CAPACITY, deck.unlocked + 1)
             })}
         case 1:
-            return { label: loc("arcade.revive"), apply: method(undefined, function() {
+            return { label: loc("arcade.revive"), title: loc("arcade.tile.revive"), apply: method(undefined, function() {
                 arcadeData().arcade.hero.reviveCharges += 1
             })}
         default:
-            return { label: loc("arcade.raiseRarity"), apply: method(undefined, function() {
+            return { label: loc("arcade.raiseRarity"), title: loc("arcade.tile.raiseRarity"), apply: method(undefined, function() {
                 arcadeRaiseLowestCard()
             })}
     }

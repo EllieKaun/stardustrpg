@@ -3,6 +3,9 @@
 #macro DIALOG_PORTRAIT_SIZE 66
 #macro DIALOG_PORTRAIT_INSET 15
 #macro DIALOG_PORTRAIT_OVERHANG 33
+#macro REWARD_TILE_TEXT_LINE_H 16 // максимальная высота строки на плитке награды
+#macro DIALOG_FRAME_PX 4 // толщина рамки диалога (nine-slice)
+#macro DIALOG_TEXT_BOTTOM_PAD 9 // нижний отступ текста диалога, в нём живёт указатель
 
 // общее содержимое диалогового окно с зголвком, звездами по углам, кнопками и тд
 function modalPopupBlocks(title, bodyBlocks, buttons, heightFrac) {
@@ -79,13 +82,14 @@ function modalDialogContentArea(modalWindow, panel) {
     var portraitSpace = (DIALOG_PORTRAIT_INSET + DIALOG_PORTRAIT_SIZE + 5) * scaleToGui
     var padX = 10 * scaleToGui
     var padY = 5 * scaleToGui
+    var bottomPad = DIALOG_TEXT_BOTTOM_PAD * scaleToGui // место под указатель следующей страницы
     var line = modalWindow.page()
     var onLeft = (line[$ "side"] != DialogSide.Right)
     return {
         x: panel.x + (onLeft ? portraitSpace : padX),
         y: panel.y + padY,
         w: panel.w - portraitSpace - padX,
-        h: panel.h - padY * 2
+        h: panel.h - padY - bottomPad
     }
 }
 
@@ -135,7 +139,10 @@ function modalDrawNextPointer(modalWindow, panel) {
         var area = contentArea(modalWindow, panel)
         right = area.x + area.w
     }
-    var pointerY = panel.y + panel.h - scaleToGui * 10 + floor(pointerScale * 2 * sin(current_time / 200))
+    // Указатель в нижнем отступе под текстом: низ спрайта у рамки, покачивается только вверх
+    var pointerBottom = (sprite_get_bbox_bottom(sPointer) + 1 - sprite_get_yoffset(sPointer)) * pointerScale
+    var bob = floor(pointerScale * (1 + sin(current_time / 200)))
+    var pointerY = panel.y + panel.h - DIALOG_FRAME_PX - scaleToGui * 0.5 - pointerBottom - bob
     draw_sprite_ext(sPointer, 0, right, pointerY, pointerScale, pointerScale, 0, c_white, 1)
 }
 
@@ -254,6 +261,24 @@ function modalEnemyInfo(target, onClose) {
 }
 
 // выбор карты при победе
+// Выбор из наград-плиток (аркада): заголовок победы и ряд карточек
+function modalRewardChoice(subtitle, items) {
+    return modalSpec({
+        tag: "rewardChoice",
+        layout: ModalLayout.Center,
+        widthFrac: 1,
+        heightFrac: 0.96,
+        padding: 0,
+        blockGap: 0.02,
+        dim: 0.8,
+        pages: [{ blocks: [
+            ModalTitle(loc("ui.victory"), { h: 0.13, size: 1, outline: true }),
+            ModalTitle(subtitle, { h: 0.05, color: c_white, outline: false }),
+            ModalRewardChoice(items, { h: 0.75 })
+        ] }]
+    })
+}
+
 function modalCardChoice(cards, onPick, onEmpty) {
     if (array_length(cards) == 0) {
         return modalPopup(loc("ui.victory"), [ModalText(loc("ui.noRewards"), { maxLineH: MODAL_RESULT_TEXT_LINE_H })], [], { tag: "cardChoice", onClose: onEmpty })
