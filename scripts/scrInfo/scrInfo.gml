@@ -344,3 +344,241 @@ targetHp = targetHp - (finalDamage - absorbedByShield)
        games. Start with the "MCTS survey" (Browne et al., 2012) and Game AI Pro
        MCTS chapters. Heavier than needed here, but good to know the ceiling.
 */
+
+
+/* ============================================================================
+   ENEMY COMPOSITIONS — SYNERGISTIC, TIER-GATED ENCOUNTERS (design notes)
+   ============================================================================
+
+   The problem
+   -----------
+   Encounters today feel like "N random enemies thrown together". The live
+   overworld spawn (oEnemy/Create_0 -> randomSectionEncounter) ignores its
+   section argument and calls winScaledComposition() -> enemyComposition(),
+   which pulls enemy types at RANDOM from difficulty.enemyPool with only two
+   rules (max one Leaf; a rare limitedEnemy by chance). The hand-authored
+   section compositions in scrBalance/zoneContent() (and the readers
+   sectionCompositions / createEncounterForSection / forestCompositions) are
+   therefore ORPHANED — not used by the live spawn.
+   Result: difficulty changes only enemy COUNT and STAT multipliers, never the
+   MEANING of the group. We want groups that read as designed CHALLENGES.
+
+   The building blocks already exist
+   ----------------------------------
+   Each enemy already carries a ROLE (AI brain), a WEAKNESS (the player's "key"
+   to the puzzle), and a fixed authored deck. These are the synergy material:
+
+     Enemy       Brain        Weakness  Kit (what makes a combo)
+     CrackerNut  Brute        Stun      raw phys burst, self dmg-buff, bleed/weaken/stun chance
+     Mushroom    Brute        Bomb      vampirism (self-sustain), bleed, ARMOR SHRED (debuff protection), AoE
+     Flower      Skirmisher   Freeze    magic, burn/stun/freeze chance, TEMPORARY WEAKNESS (amplify incoming), magic-dmg buff
+     Leaf        Healer       Burn      heals (incl. AoE), ally shields/protection, REMOVES BURN, debuffs player
+
+   Synergy vectors: heal engine (Leaf), self-sustain (Mushroom vampirism),
+   control lock (Flower), armor-shred + amplify (Mushroom + Flower).
+
+   Core principle
+   --------------
+   Difficulty is NOT "different enemies" — it is SYNERGY DENSITY and the choice
+   a group forces on the player. A composition is a NAMED template with a role
+   intent and a tier, not a random bag. Few, recognizable templates (~4-6 per
+   tier) beat many that blur into noise.
+
+   Tiers (story mode, gated by difficultyLevel())
+     tier 1 (lvl 0-15)  : soft synergy, readable, doesn't punish if ignored.
+     tier 2 (lvl 16-35) : one synergy that must be actively broken.
+     tier 3 (lvl 36-50) : two intertwined synergies -> player chooses what to
+                          break first. This is where the real "challenge" lives.
+
+   Template catalog (Forest) — grouped by SIZE (= enemy count win-scale rolls)
+   ---------------------------------------------------------------------------
+   2 enemies, tier 0-1 (teach target priority):
+     Dry Twigs      Nut + Nut             no synergy, pure race; teaches focus-fire   key: Stun
+     Nursemaid      Nut + Leaf            Leaf sustains the Nut -> kill support first  key: Burn (note: Leaf removes Burn)
+     Thornbush      Flower + Nut          Flower weakness/stun -> Nut's big hit lands amplified / you lose a turn   key: Freeze
+
+   3 enemies, tier 2 (one synergy must be broken):
+     Roundelay      Nut + Mushroom + Leaf     two bruisers on sustain; Mushroom also lifesteals -> two heal sources  key: Burn Leaf + Bomb Mushroom
+     Mycelium       Mushroom + Mushroom + Flower  shred armor + amplify -> incoming spike; AoE vampirism heals off party  key: Bomb, cleanse debuffs
+     Glass Garden   Flower + Flower + Nut     double control locks you while Nut races; flowers squishy -> rewards AoE  key: Freeze / burst
+
+   4 enemies, tier 3 (two intertwined synergies — pick what to break):
+     Garden Consort [SIGNATURE]  Nut + Mushroom + Flower + Leaf  heal+shields AND shred+buff both feed bruisers, Flower controls; choose sustain vs amplify
+     Thorn Barricade             Flower + Flower + Leaf + Nut     defensive cage; answer is sustained DoT, but Leaf removes Burn -> Freeze/Bomb matter
+     Three Nuts & a Nurse        Nut + Nut + Nut + Leaf           overwhelming race on sustain; AoE/Stun check
+
+   5 enemies, tier 3+ / elite ignite:
+     The Whole Garden   one of each + extra Brute   capstone, all engines online; reserve as rare / ignite / pre-boss
+
+   Win-scale marriage (stat growth STAYS — we like it)
+   ---------------------------------------------------
+   Keep both existing win-scale outputs untouched:
+       difficultyLevel() -> stat multiplier       (unchanged)
+       difficultyLevel() -> enemy count range      (unchanged)
+   Change ONLY the "which creators" step:
+       OLD:  count -> enemyComposition(count)                       // pure random
+       NEW:  count -> pickTemplate(size == count, minTier <= difficultyLevel())
+   So win-scale now does two jobs: (1) grows stats as before, (2) unlocks nastier
+   tiers as level climbs. Count still rolls within the level's range; we just pick
+   a template of that size. If no template fits a size -> fall back to the current
+   random enemyComposition() (nothing breaks).
+
+   Two things that make it a "challenge", not "random + bigger stats"
+   ------------------------------------------------------------------
+   1. Ignite hits the MEANING: instead of x3 stats on a RANDOM enemy, triple the
+      template's KEY member (the Leaf in Nursemaid becomes near-unkillable) — the
+      puzzle sharpens instead of just bigger numbers.
+   2. Weakness = the key. Every template has an obvious "answer" via a weakness
+      (Stun/Burn/Bomb/Freeze). This is what turns a fight into "read the combo ->
+      build the hand". Consider hinting it via the intro sprite.
+
+   Proposed data shape + injection points
+   --------------------------------------
+     template = { id, size, minTier, maxTier?, creators: [create...],
+                  igniteTarget: create..., intent: "text/hint" }
+     - registry of templates (new script, e.g. scrEncounterTemplates).
+     - pickTemplate(size, tier): filter eligible (size match && minTier<=tier),
+       random (optionally weighted) among them.
+     - inject in winScaledComposition() (sprSpawnerUtils) — replace the
+       enemyComposition() call; keep enemyComposition() as fallback.
+     - revive or delete the orphaned section-composition path deliberately.
+
+   ----------------------------------------------------------------------------
+   SURVIVAL (arcade) MODE — same scheme, three adjustments
+   ----------------------------------------------------------------------------
+   Survival uses the SAME seam: arcadeEnemyCreators(index) ->
+   enemyComposition(arcadeEnemyCount(index)). So templates injected there are
+   reused FOR FREE. But:
+
+   1. Different difficulty axis. Survival scales by battleIndex (stats 1x->4x over
+      40 battles, rarity ramps, every 10th is an ignite battle), NOT by
+      difficultyLevel(). Gate templates by battleIndex bands instead:
+        tier1 -> index 0-9 ; tier2 -> index 10-24 ; tier3 -> index 25-39.
+
+   2. Survival REGENERATES decks. arcadeAssignEnemyDeck() throws away the authored
+      deck and builds a random one by archetype CATEGORY (see pool section below).
+      So the ROLE survives but fine-grained card-level synergy dissolves
+      (Nursemaid still works — Leaf still heals; Mycelium/Thorn Barricade weaken,
+      because they lean on specific cards like armor-shred / remove-burn /
+      temporary-weakness that may not roll). Two fixes:
+        a) lean on role-level synergy only (subset of templates), OR
+        b) SEED the signature card: force the role's key card into slot 0 in
+           arcadeEnemyDeck, fill the rest from the pool.
+
+   3. Survival-only levers worth using:
+        - ATTRITION: post-battle restore is partial (ARCADE_POSTBATTLE_RESTORE) and
+          the deck is carried through the run, so a sustain-heavy template
+          (Roundelay, Three Nuts & a Nurse) also costs you resources for the NEXT
+          fight. Unique to survival.
+        - Every 10th battle (ignite) = natural anchor for big 4-5 enemy templates
+          / mini-boss combos; lines up with sprSurvivalCamp rhythm.
+        - After the 4x stat cap, drive further escalation via COMPOSITION
+          (tier-3 only + double ignite) since stats are maxed.
+
+   ----------------------------------------------------------------------------
+   SURVIVAL — OPENING THE CARD POOL (goal: ANY card can roll for enemies)
+   ----------------------------------------------------------------------------
+   How the deck is built today (three-step chain in scrArcade):
+     1. arcadeArchetypeCategories(kind) -> allowed CardCategory list
+        (Leaf:[Heal,Buff] Flower:[Magic] Mushroom:[Attack,Buff] Nut/default:[Attack]).
+        CardCategory enum = { Attack, Magic, Heal, Buff, Special } (scrBattleEnums).
+        Category is set per card at registration: registerCard(id, canVaryRarity,
+        category, build, set) -> global.cardRegistry[id].category.
+     2. arcadeCardIdsByCategory(categories) -> scan registry, keep cards where
+        cardSet == CardSet.Base AND canVaryRarity AND category in list.
+     3. arcadeEnemyDeck(kind, index) -> shuffle, take first N, build each at a
+        rarity from arcadeEnemyCardRarity(index, slot, count); then
+        arcadeAssignEnemyDeck overwrites enemy.deck.
+   Note: Special category is never selected -> survival enemies never get Special
+   cards today. Decide this on purpose.
+
+   The want: let EVERY card be able to roll, without erasing role identity.
+   Options (increasing quality):
+     A. Global pool (ignore kind). Max variety, zero identity -> undoes the whole
+        composition idea. Not recommended.
+     B. WEIGHTED pool [RECOMMENDED]. All cards eligible, archetype categories
+        weighted higher, off-role lower. Leaf mostly heals but can surprise;
+        identity reads, templates survive.
+          arcadeCategoryWeight(kind, category):
+            if category == Special            -> ARCADE_WEIGHT_SPECIAL  (0 or small)
+            if category in archetypeCategories -> ARCADE_WEIGHT_PRIMARY  (e.g. 4)
+            else                               -> ARCADE_WEIGHT_OFFROLE  (e.g. 1)
+          Replace arcadeCardIdsByCategory with a weighted draw (no repeats) over
+          the WHOLE Base/canVaryRarity registry.
+          Bonus escalation: ramp off-role weight with battleIndex, e.g.
+            ARCADE_WEIGHT_OFFROLE = lerp(1, 3, battleIndex / 39)
+          -> early runs on-archetype & readable, late runs go wild (fits the
+          "composition as escalation after stat cap" idea).
+     C. Signature + weighted remainder. Like B, but guarantee the role's key card
+        in slot 0 (also fixes survival template synergy from the section above).
+        Most work, most honest result.
+
+   Open decision: Special currently never rolls. "All cards" literally includes
+   Special (summons / unique mechanics) which may be broken on arbitrary enemies.
+   Keep Special at weight 0, or whitelist specific safe ones. Design call.
+
+   Recommended path: start with B (two functions: arcadeCategoryWeight + weighted
+   arcadeEnemyDeck), Special weight 0; add C later if survival templates read weak.
+*/
+
+
+/* ============================================================================
+   PIXEL FONTS — INTEGRATION TODO (not done yet; notes only)
+   ============================================================================
+
+   DECISION: Pixellari everywhere (titles, card names, dialogue, UI) + keep the
+   existing Open Sans Condensed for the smallest body text where a bitmap pixel
+   font blurs. No second pixel font. Jersey 10 REJECTED (no Cyrillic).
+
+   The one font to add — Pixellari (Cyrillic fork, YuRaNnNzZZ/PixellariCyrillic):
+     - family name: "Pixellari", styleName "Medium"
+     - FULL Cyrillic: 64/64 of 0x410-0x44F, incl Ё(0x401)/ё(0x451). ~385 glyphs. (verified)
+     - License OFL-1.1 (free for commercial). Used in A Short Hike.
+     - TTF: https://github.com/YuRaNnNzZZ/PixellariCyrillic/raw/master/Pixellari.ttf
+     - Native ~16px. Add resources at native + integer multiples (e.g. 16, 32).
+
+   Why no second pixel font (verified the actual TTFs, Dec 2026 — do NOT trust
+   font-site "Cyrillic" claims, half were wrong)
+   ----------------------------------------------------------------------------
+     Jersey 10        0/64 Cyrillic  -> REJECTED (would render tofu in RU)
+     Pixel Operator   0/64           -> no Cyrillic in the available file
+     Silver           0/64 (54 glyphs only)
+     Micro 5          0/64
+     DotGothic16      64/64 (OK)     -> kept IN RESERVE only, if a distinct pixel
+                                        "body" font is ever wanted (native ~16px,
+                                        dotted bitmap, Google Fonts OFL)
+     Handjet          64/64 (OK)     -> LED/dot-matrix, decorative; title accent at most
+   Conclusion: Pixellari is the only clean, cozy, full-Cyrillic pick; one font
+   keeps the look consistent and avoids the tiny-size Cyrillic gap entirely.
+
+   Why this can't be done fully from outside the IDE
+   -------------------------------------------------
+   Fonts here are PRE-RASTERIZED BITMAP resources. Each fonts/<name>/<name>.yy
+   stores a per-glyph x/y/w/h table into a baked PNG atlas (<name>.png); fontName
+   references a SYSTEM-INSTALLED font and the GameMaker IDE bakes the PNG + glyph
+   table by rasterizing it. The atlas/table cannot be hand-authored from CLI.
+   => integration requires the IDE to rasterize. (See existing fnUI_16 as template.)
+
+   Steps to integrate (do with the IDE, project reloaded; edit .yyp/.yy only while
+   IDE is CLOSED — it clobbers external edits)
+   -----------------------------------------------------------------------------
+   1. Install the TTF(s) on the OS (macOS: ~/Library/Fonts) so the IDE sees them.
+   2. In GameMaker: create Pixellari Font resources under folder CommonUI/Fonts
+      (parent { name:"Fonts", path:"folders/CommonUI/Fonts.yy" }).
+        - fontName "Pixellari", styleName "Medium"
+        - suggested names: fnPix_16 / fnPix_32 (native + x2). Add more only at
+          integer multiples of 16 if needed.
+   3. CRITICAL — set glyph ranges to include Cyrillic, copy from fnUI_16:
+        ranges = [ {32,127}, {1024,1279}, {9647,9647} ]   // Latin + Cyrillic + default box
+   4. Let the IDE regenerate/bake the bitmap; verify RU + EN sample text renders.
+   5. Point scrText / card rendering at the Pixellari resources where a pixel look
+      is wanted; leave the smallest body text on fnUI_* (Open Sans).
+
+   Pixel-size caveat (the reason for the split)
+   --------------------------------------------
+   Current fnUI_* (Open Sans Condensed) render at a wide ladder: 7,8,9,10,12,14,
+   15,16,17,24,32,48 px. Bitmap pixel fonts are crisp ONLY at their native size and
+   INTEGER multiples (x2, x3); across that whole ladder they blur. Hence the chosen
+   split: Pixellari at FIXED native sizes (16, 32) for titles / card names / UI;
+   keep Open Sans (fnUI_7..fnUI_12) for tiny body text where no pixel font reads.
+*/
