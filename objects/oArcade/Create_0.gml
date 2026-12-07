@@ -68,6 +68,8 @@ pressIntermissionButton = function(action) {
     }
 }
 
+global.uiModal = false
+
 resumeArcade = function() {
     var arcade = arcadeData().arcade
     if (arcade.lastOutcome == ArcadeOutcome.Lose) { 
@@ -76,7 +78,11 @@ resumeArcade = function() {
     }
     if (arcade.battleIndex >= arcade.total) {
         changeArcadeState(ArcadeState.Won)
-        return 
+        return
+    }
+    if (arcade.lastOutcome == ArcadeOutcome.None) {
+        changeArcadeState(ArcadeState.Launch)
+        return
     }
     changeArcadeState(ArcadeState.Intermission)
 }

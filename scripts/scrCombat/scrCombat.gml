@@ -306,6 +306,12 @@ function executeDamageEffect(
     }
     
     ///// Физический магический урон
+    if (variable_instance_exists(effect, "statusName")
+        && effect.statusName == StatusNames.Bomb
+        && random(1) > effectChanceForCaster(caster, targets, effect)) {
+        return
+    }
+
     var cardMultiplier = is_method(effect.value) ? effect.value() : effect.value
 
     // Характеристика кастера + баффы и дебаффы атаки

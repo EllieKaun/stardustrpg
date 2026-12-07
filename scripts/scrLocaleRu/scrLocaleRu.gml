@@ -78,6 +78,7 @@ function locDefineRu() {
     translations[$ "arcade.btnExit"] = "Выйти"
     translations[$ "arcade.deckTooSmall"] = "В колоде должно быть не меньше 5 карт"
     translations[$ "arcade.highRewardTitle"] = "Выбери редкую награду"
+    translations[$ "arcade.upgradeTitle"] = "Выбери карту для улучшения"
     translations[$ "deck.newBadge"] = "NEW"
     translations[$ "menu.settings"] = "Настройки"
     translations[$ "menu.quit"] = "Выход"

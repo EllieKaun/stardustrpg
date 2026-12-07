@@ -78,6 +78,7 @@ function locDefineEn() {
     translations[$ "arcade.btnExit"] = "Exit"
     translations[$ "arcade.deckTooSmall"] = "Your deck needs at least 5 cards"
     translations[$ "arcade.highRewardTitle"] = "Choose a rare reward"
+    translations[$ "arcade.upgradeTitle"] = "Choose a card to upgrade"
     translations[$ "deck.newBadge"] = "NEW"
     translations[$ "menu.settings"] = "Settings"
     translations[$ "menu.quit"] = "Quit"

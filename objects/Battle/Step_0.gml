@@ -19,7 +19,6 @@ if (keyboard_check_pressed(vk_escape) && !transitioning) {
 }
 if (global.gamePaused) { exit } // пауза
 
-autosaveUpdate()
 updateCardAnims() // Анимации карт
 
 // ВЫполнение очереди из действий

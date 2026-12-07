@@ -583,7 +583,7 @@ function DrawCardEffect() {
     return { type: EffectTypes.DrawCard, timing: Timing.OnActions, sprite: attackEffect }
 }
 function CopyCardEffect() {
-    return { type: EffectTypes.CopyCard, timing: Timing.OnActions, sprite: attackEffect }
+    return { type: EffectTypes.CopyCard, timing: Timing.EndOfTurn, sprite: attackEffect }
 }
 function IgnoreWeaknessEffect(duration) {
     return { type: EffectTypes.IgnoreWeakness, duration: duration, timing: Timing.Overtime, sprite: attackEffect }
