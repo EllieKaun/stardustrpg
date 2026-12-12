@@ -1,7 +1,7 @@
 #macro INTERACT_DEFAULT_DIST 24
 #macro INTERACT_DEFAULT_ICON_OFFSET 4
 #macro INTERACT_DEFAULT_CLICK_HEIGHT 24
-#macro INTERACT_DEFAULT_LABEL_SCALE 0.6
+#macro INTERACT_DEFAULT_LABEL_SCALE 0.5
 #macro INTERACT_DEFAULT_LABEL_OFFSET_X 0.5
 #macro INTERACT_DEFAULT_LABEL_OFFSET_Y 0.6
 
@@ -29,7 +29,7 @@ function Interactable(_owner, _config = {}) constructor {
     onInteract = _config[$ "onInteract"] ?? function() {}
     iconSprite = _config[$ "icon"] ?? ActionButtonBadge
     labelSource = _config[$ "label"] ?? function() { return interactKeyLabel() }
-    labelFont = _config[$ "labelFont"] ?? fnUI_7
+    labelFont = _config[$ "labelFont"] ?? fnPix_16
     labelScale = _config[$ "labelScale"] ?? INTERACT_DEFAULT_LABEL_SCALE
     labelOffsetX = _config[$ "labelOffsetX"] ?? INTERACT_DEFAULT_LABEL_OFFSET_X
     labelOffsetY = _config[$ "labelOffsetY"] ?? INTERACT_DEFAULT_LABEL_OFFSET_Y

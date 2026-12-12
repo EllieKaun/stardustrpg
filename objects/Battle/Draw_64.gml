@@ -70,7 +70,7 @@ if (!battleLost && (opponentTurn || battleState == BattleStates.EnemysTurn || ba
                 if ((pass == 0) == isSelected) { continue }
 
                 var card = hand[i]
-                if (animatingCard != noone && card == animatingCard) { continue } // летит — не рисуем в руке
+                if (cardIsAnimating(card)) { continue } // летит — не рисуем в руке
                 var offsetFromMiddle  = i - middleIndex
 
                 // сначала расчет оффсетов и поворотов, потом по выделению оффсет, потом скейлим к ui

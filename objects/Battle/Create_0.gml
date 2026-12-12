@@ -31,7 +31,6 @@ mouseLastY = -1
 
 // Анимация розыгрыша карты (см. scrCardAnimation)
 activeCardAnims = []
-animatingCard = noone // карта, которая сейчас летит
 
 // Очередь анимаций и действий, следующих за ними
 actionsQueue = []

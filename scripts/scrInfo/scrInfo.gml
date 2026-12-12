@@ -523,7 +523,12 @@ targetHp = targetHp - (finalDamage - absorbedByShield)
 
 
 /* ============================================================================
-   PIXEL FONTS — INTEGRATION TODO (not done yet; notes only)
+   PIXEL FONTS — DONE (Dec 2026)
+   Итог: один шрифт Pixellari везде, Open Sans больше не используется.
+   fnPix_16..fnPix_96 (кратные 16 px) испечены скриптом из контуров TTF,
+   лесенка uiFontInit и UI_FONT_STACK собраны только из них.
+   Символов — – … № → в шрифте нет, в строках их не использовать.
+   Ниже — исходные заметки.
    ============================================================================
 
    DECISION: Pixellari everywhere (titles, card names, dialogue, UI) + keep the

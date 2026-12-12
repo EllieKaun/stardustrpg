@@ -83,6 +83,9 @@
 #macro AI_PUPPET_VALUE 8
 #macro AI_BOSS_SUMMON_HP_FRACTION 0.3
 
+// Скорость угасания белой вспышки при ударе (за кадр, от 1 до 0)
+#macro HIT_FLASH_DECAY 0.12
+
 // Доля здоровья после авто-воскрешения
 #macro REVIVE_HP_SHARE 0.5
 

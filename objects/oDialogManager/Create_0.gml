@@ -17,8 +17,8 @@ currentOptions = function() {
     return undefined
 }
 
-boxFont = fnUI_14
-nameFont = fnUI_14
+boxFont = fnPix_16
+nameFont = fnPix_16
 
 // Начать диалог
 // Нужно передать список диалоговых строк из структуры

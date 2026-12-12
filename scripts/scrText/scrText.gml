@@ -1,7 +1,8 @@
 //// Текстовые хелперы: шрифтовая лесенка, подбор размера, перенос и отрисовка
 
 function uiFontInit() {
-    var candidates = ["fnUI_7","fnUI_8", "fnUI_9", "fnUI_10", "fnUI_12", "fnUI_14", "fnUI_15", "fnUI_16", "fnUI_17", "fnUI_18", "fnUI_20", "fnUI_24", "fnUI_28", "fnUI_32", "fnUI_40", "fnUI_48", "fnUI"]
+    // Один пиксельный шрифт (Pixellari), только кратные нативным 16 px размеры, чтобы не мылился
+    var candidates = ["fnPix_16", "fnPix_32", "fnPix_48", "fnPix_64", "fnPix_80", "fnPix_96"]
     var ladder = []
     var prevFont = draw_get_font()
     for (var index = 0; index < array_length(candidates); index++) {
@@ -12,8 +13,8 @@ function uiFontInit() {
         }
     }
     if (array_length(ladder) == 0) {
-        draw_set_font(fnUI_24)
-        array_push(ladder, { font: fnUI_24, lineH: max(1, string_height("0")) })
+        draw_set_font(fnPix_16)
+        array_push(ladder, { font: fnPix_16, lineH: max(1, string_height("0")) })
     }
     if (prevFont >= 0) { draw_set_font(prevFont) }
     array_sort(ladder, function(first, second) { return first.lineH - second.lineH })
@@ -55,6 +56,27 @@ function uiTextScale(text, targetH, maxW) {
     var overflowWidth = string_width(text)
     if (overflowWidth > maxW) { return maxW / max(1, overflowWidth) }
     return 1
+}
+
+// Общий размер для группы подписей (табы): берём самую тесную и подгоняем под неё остальные
+// Возвращает { font, scale } и сразу ставит этот шрифт
+function uiTextFitCommon(texts, targetH, maxW) {
+    var common = undefined
+    for (var textIndex = 0; textIndex < array_length(texts); textIndex++) {
+        var textScale = uiTextScale(texts[textIndex], targetH, maxW)
+        var lineHeight = string_height("0") * textScale
+        if (common == undefined || lineHeight < common.lineHeight) {
+            common = { font: global.uiFontCurrent, scale: textScale, lineHeight: lineHeight }
+        }
+    }
+    if (common == undefined) { return { font: uiFont(), scale: 1 } }
+    draw_set_font(common.font)
+    for (var textIndex = 0; textIndex < array_length(texts); textIndex++) {
+        var textWidth = string_width(texts[textIndex]) * common.scale
+        if (textWidth > maxW) { common.scale *= maxW / max(1, textWidth) }
+    }
+    global.uiFontCurrent = common.font
+    return { font: common.font, scale: common.scale }
 }
 
 // Ручной перенос строк под ширину maxW текущим шрифтом

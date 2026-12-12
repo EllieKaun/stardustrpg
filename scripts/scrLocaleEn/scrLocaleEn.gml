@@ -5,7 +5,7 @@ function locDefineEn() {
     translations[$ "ui.chooseReward"] = "Choose one card as your reward"
     translations[$ "ui.gameover"] = "UNLUCKY"
     translations[$ "ui.gameoverText"] = "You lost half your gold: "
-    translations[$ "ui.noRewards"] = "No rewards — press Enter"
+    translations[$ "ui.noRewards"] = "No rewards - press Enter"
     translations[$ "ui.retry"] = "RETRY"
     translations[$ "ui.exit"] = "EXIT"
     translations[$ "ui.thanksTitle"] = "THANKS FOR PLAYING!"

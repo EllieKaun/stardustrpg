@@ -352,7 +352,6 @@ function spawnCardAnim(card, from, cfg, onDone) {
     cfg.particles.draw  = drawStarSparkle
 
     changeBattleState(BattleStates.CardAnimating)
-    animatingCard = card
 
     var anim = new CardPlayAnim(
         card,
@@ -447,13 +446,21 @@ function beginDrawCardAnim(character) {
     })
 }
 
+// Летит ли карта прямо сейчас: такую не рисуем в руке
+// Проверяем все анимации, их может быть несколько (добор и розыгрыш)
+function cardIsAnimating(card) {
+    for (var animIndex = 0; animIndex < array_length(activeCardAnims); animIndex++) {
+        if (activeCardAnims[animIndex].card == card) { return true }
+    }
+    return false
+}
+
 // Обновление всех активных анимаций (вызывать каждый шаг)
 function updateCardAnims() {
     for (var i = array_length(activeCardAnims) - 1; i >= 0; i--) {
         activeCardAnims[i].update()
         if (activeCardAnims[i].finished()) { // долетела и звёзды погасли
             array_delete(activeCardAnims, i, 1)
-            animatingCard = noone
         }
     }
 }

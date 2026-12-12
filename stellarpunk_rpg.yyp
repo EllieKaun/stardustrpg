@@ -130,6 +130,12 @@
   "name":"stellarpunk_rpg",
   "resources":[
     {"id":{"name":"GameAnalyticsExt","path":"extensions/GameAnalyticsExt/GameAnalyticsExt.yy",},},
+    {"id":{"name":"fnPix_16","path":"fonts/fnPix_16/fnPix_16.yy",},},
+    {"id":{"name":"fnPix_32","path":"fonts/fnPix_32/fnPix_32.yy",},},
+    {"id":{"name":"fnPix_48","path":"fonts/fnPix_48/fnPix_48.yy",},},
+    {"id":{"name":"fnPix_64","path":"fonts/fnPix_64/fnPix_64.yy",},},
+    {"id":{"name":"fnPix_80","path":"fonts/fnPix_80/fnPix_80.yy",},},
+    {"id":{"name":"fnPix_96","path":"fonts/fnPix_96/fnPix_96.yy",},},
     {"id":{"name":"fnUI_10","path":"fonts/fnUI_10/fnUI_10.yy",},},
     {"id":{"name":"fnUI_12","path":"fonts/fnUI_12/fnUI_12.yy",},},
     {"id":{"name":"fnUI_14","path":"fonts/fnUI_14/fnUI_14.yy",},},
