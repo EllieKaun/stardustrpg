@@ -196,6 +196,64 @@ function modalBlockInit() {
         }
     })
 
+    variable_struct_set(global.modalBlocks, "cardGrid", {
+        draw: function(block, modalWindow, rect) {
+            var scaleToGui = guiScale()
+            var count = array_length(block.items)
+            if (count == 0) { return }
+            var cols = min(block[$ "cols"] ?? 4, count)
+            var gap = 14 * scaleToGui
+            var cardW = floor((rect.w - (cols - 1) * gap) / cols)
+            var cardH = floor(cardW * 3 / 2)
+            var rowStride = cardH + gap
+            var totalRows = ceil(count / cols)
+            var visibleRows = max(1, min(totalRows, floor((rect.h + gap) / rowStride)))
+            var maxScroll = max(0, totalRows - visibleRows)
+
+            if (!variable_struct_exists(modalWindow, "gridScroll")) { modalWindow.gridScroll = 0 }
+            var cursorRow = modalWindow.cursor div cols
+            if (cursorRow < modalWindow.gridScroll) { modalWindow.gridScroll = cursorRow }
+            if (cursorRow >= modalWindow.gridScroll + visibleRows) { modalWindow.gridScroll = cursorRow - visibleRows + 1 }
+            if (maxScroll > 0) {
+                if (mouse_wheel_up())   { modalWindow.gridScroll-- }
+                if (mouse_wheel_down()) { modalWindow.gridScroll++ }
+            }
+            modalWindow.gridScroll = clamp(modalWindow.gridScroll, 0, maxScroll)
+
+            var gridW = cols * cardW + (cols - 1) * gap
+            var gridH = visibleRows * cardH + (visibleRows - 1) * gap
+            var startX = rect.x + (rect.w - gridW) / 2
+            var startY = rect.y + (rect.h - gridH) / 2
+
+            for (var cardIndex = 0; cardIndex < count; cardIndex++) {
+                var row = cardIndex div cols
+                if (row < modalWindow.gridScroll || row >= modalWindow.gridScroll + visibleRows) { continue }
+                var item = block.items[cardIndex]
+                var col = cardIndex mod cols
+                var cardX = floor(startX + col * (cardW + gap))
+                var cardY = floor(startY + (row - modalWindow.gridScroll) * rowStride)
+                var isSelected = (modalWindow.cursor == item.index)
+                var drawY = isSelected ? cardY - 3 * scaleToGui : cardY
+                modalWindow.addItemRect(item, cardX, cardY, cardW, cardH)
+                drawCard(item.card, cardX, drawY, cardW, cardH, isSelected, 1)
+            }
+
+            if (maxScroll > 0) {
+                var arrowW = gap * 0.6
+                var centerX = rect.x + rect.w / 2
+                draw_set_color(c_white)
+                if (modalWindow.gridScroll > 0) {
+                    var topArrowY = startY - gap * 0.7
+                    draw_triangle(centerX - arrowW, topArrowY, centerX + arrowW, topArrowY, centerX, topArrowY - arrowW, false)
+                }
+                if (modalWindow.gridScroll < maxScroll) {
+                    var botArrowY = startY + gridH + gap * 0.7
+                    draw_triangle(centerX - arrowW, botArrowY, centerX + arrowW, botArrowY, centerX, botArrowY + arrowW, false)
+                }
+            }
+        }
+    })
+
     // выбор награды: настоящая карта или карточка-плитка (подпись, иконка, +N)
     variable_struct_set(global.modalBlocks, "rewardChoice", {
         draw: function(block, modalWindow, rect) {
@@ -353,6 +411,10 @@ function ModalOptions(items, params = {}) {
 
 function ModalCardChoice(items, params = {}) {
     return modalBlock("cardChoice", modalMerge({ items: items }, params))
+}
+
+function ModalCardGrid(items, params = {}) {
+    return modalBlock("cardGrid", modalMerge({ items: items }, params))
 }
 
 // items: { card } или { title, icon, amount }, при amount > 0 рисуется +1, плюс onSelect

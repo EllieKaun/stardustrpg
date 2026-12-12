@@ -201,7 +201,7 @@ function createPhysicalDamageWeakeningChanseMultipleTargetCard(rarity = CardsRar
         1,
         [
             DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType)),
-            WeakeningEffect(1, 0.1, Timing.EndOfTurn)
+            WeakeningEffect(1, 0.1, Timing.Overtime)
         ],
         atcCard,
         exhGroup,

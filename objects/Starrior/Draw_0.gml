@@ -38,7 +38,14 @@ draw_sprite_stretched(shadow, 0, bbox_left - 1, bbox_bottom - 1, bbox_right - bb
 if (isActive) {
     drawSpriteOutline(sprite_index, image_index, x, y, image_xscale, image_yscale, image_angle, c_yellow)
 }
-draw_self()
+if (hitFlash > 0) {
+    shader_set(shHitFlash)
+    shader_set_uniform_f(hitFlashUniform, hitFlash)
+    draw_self()
+    shader_reset()
+} else {
+    draw_self()
+}
 // Стрелка над активным врагом
 if (isActive && isEnemy) {
     draw_sprite(selectionArrow,

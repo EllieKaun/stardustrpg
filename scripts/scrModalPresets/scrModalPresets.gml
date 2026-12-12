@@ -279,6 +279,23 @@ function modalRewardChoice(subtitle, items) {
     })
 }
 
+function modalCardGrid(subtitle, items) {
+    return modalSpec({
+        tag: "cardGrid",
+        layout: ModalLayout.Center,
+        widthFrac: 1,
+        heightFrac: 0.96,
+        padding: 0,
+        blockGap: 0.02,
+        dim: 0.8,
+        pages: [{ blocks: [
+            ModalTitle(loc("ui.victory"), { h: 0.13, size: 1, outline: true }),
+            ModalTitle(subtitle, { h: 0.05, color: c_white, outline: false }),
+            ModalCardGrid(items, { h: 0.75, cols: 4 })
+        ] }]
+    })
+}
+
 function modalCardChoice(cards, onPick, onEmpty) {
     if (array_length(cards) == 0) {
         return modalPopup(loc("ui.victory"), [ModalText(loc("ui.noRewards"), { maxLineH: MODAL_RESULT_TEXT_LINE_H })], [], { tag: "cardChoice", onClose: onEmpty })

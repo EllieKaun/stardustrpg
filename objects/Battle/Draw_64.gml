@@ -70,7 +70,7 @@ if (!battleLost && (opponentTurn || battleState == BattleStates.EnemysTurn || ba
                 if ((pass == 0) == isSelected) { continue }
 
                 var card = hand[i]
-                if (animatingCard != noone && card == animatingCard) { continue } // летит — не рисуем в руке
+                if (cardIsAnimating(card)) { continue } // летит — не рисуем в руке
                 var offsetFromMiddle  = i - middleIndex
 
                 // сначала расчет оффсетов и поворотов, потом по выделению оффсет, потом скейлим к ui
@@ -153,8 +153,6 @@ if (currentState != undefined) {
 for (var i = 0; i < array_length(activeCardAnims); i++) {
     activeCardAnims[i].draw()
 }
-
-autosaveDrawIcon()
 
 drawWeakSpotImpact(screenWidth, screenHeight)
 

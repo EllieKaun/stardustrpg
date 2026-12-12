@@ -21,8 +21,8 @@
 
 // Шрифты
 
-#macro UI_FONT_STACK [fnUI_48, fnUI_32, fnUI_24, fnUI_16, fnUI_14, fnUI_12, fnUI_10, fnUI_9, fnUI_8, fnUI_7]
-#macro UI_TAB_FONT_STACK [fnUI_48, fnUI_32, fnUI_24, fnUI_16, fnUI_14, fnUI_12, fnUI_10, fnUI_8]
+#macro UI_FONT_STACK [fnPix_96, fnPix_80, fnPix_64, fnPix_48, fnPix_32, fnPix_16]
+#macro UI_TAB_FONT_STACK [fnPix_96, fnPix_80, fnPix_64, fnPix_48, fnPix_32, fnPix_16]
 
 //// Хелперы
 

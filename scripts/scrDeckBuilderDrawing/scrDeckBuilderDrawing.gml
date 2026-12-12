@@ -621,7 +621,17 @@ function Panel(config) constructor {
         // конец клипа сетки
         guiClipEnd(clipSurface, clipX, clipY)
         
-        // Боковые табы категорий
+        // Боковые табы категорий: у всех подписей один размер
+        var sideLabels = []
+        var sideLabelMaxW = infinity
+        var sideLabelH = infinity
+        for (var sideIndex = 0; sideIndex < array_length(sideTabs); sideIndex++) {
+            var labelRect = getSideTabRect(sideIndex)
+            array_push(sideLabels, sideTabs[sideIndex].name)
+            sideLabelMaxW = min(sideLabelMaxW, labelRect.tw - tabPadding) // половина отступа с краёв, чтобы длинные подписи влезли крупным шрифтом
+            sideLabelH = min(sideLabelH, labelRect.th * 0.8)
+        }
+        var sideLabelFit = uiTextFitCommon(sideLabels, sideLabelH, sideLabelMaxW)
         for (var sideIndex = 0; sideIndex < array_length(sideTabs); sideIndex++) {
             var sideTab = sideTabs[sideIndex]
             var sideRect = getSideTabRect(sideIndex)
@@ -630,11 +640,11 @@ function Panel(config) constructor {
                 drawTabArt(sideTab, sideRect.tx, sideRect.ty, sideRect.tw, sideRect.th, sideActive)
             }
 
-            draw_set_font(uiFont())
+            draw_set_font(sideLabelFit.font)
             draw_set_color(sideTab[$ "textColor"] ?? c_white)
             draw_set_halign(fa_center)
             draw_set_valign(fa_middle)
-            var sideLabelScale = uiTextScale(sideTab.name, sideRect.th * 0.8, sideRect.tw - tabPadding * 2)
+            var sideLabelScale = sideLabelFit.scale
             draw_text_transformed(sideRect.tx + sideRect.tw / 2, sideRect.ty + sideRect.th / 2,
                 sideTab.name, sideLabelScale, sideLabelScale, 0)
             draw_set_halign(fa_left)

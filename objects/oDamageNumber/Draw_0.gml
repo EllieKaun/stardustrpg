@@ -1,6 +1,6 @@
 draw_set_alpha(image_alpha)
 draw_set_colour(color)
-draw_set_font(fnUI_12)
+draw_set_font(fnPix_16)
 draw_set_halign(fa_center)
 draw_set_valign(fa_middle)
 var textString = string(value)

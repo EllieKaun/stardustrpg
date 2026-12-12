@@ -37,6 +37,8 @@ weaknesses = []
 strengths = []
 effectNotifications = []
 reviveCharges = 0 // запас авто-воскрешений
+hitFlash = 0 // сила белой вспышки при ударе, 1 -> 0
+hitFlashUniform = shader_get_uniform(shHitFlash, "u_flash")
 ingredients = [] // ингредиенты
 activeIngredient = undefined // текущий ингредиент
 bonusHp = 0 // Избыточное хп
@@ -142,6 +144,7 @@ function applyDamage(value, big = false) {
     value -= absorbed
 
     hp -= value
+    if (value > 0) { hitFlash = 1 }
     if (hp <= 0 && reviveCharges > 0) {
         reviveCharges -= 1
         hp = round(maxHp * REVIVE_HP_SHARE)

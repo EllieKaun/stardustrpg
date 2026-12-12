@@ -16,8 +16,13 @@ function arcadeProgress(battleIndex) {
     return clamp(battleIndex / max(1, arcadeData().arcade.total - 1), 0, 1)
 }
 
+function arcadeIgniteTier(battleIndex) {
+    return battleIndex div ARCADE_IGNITE_EVERY
+}
+
 function arcadeEnemyStatMult(battleIndex) {
-    var mult = lerp(1, ARCADE_ENEMY_MULT_MAX, arcadeProgress(battleIndex))
+    var base = lerp(1, ARCADE_ENEMY_MULT_MAX, arcadeProgress(battleIndex))
+    var mult = base * power(ARCADE_ENEMY_IGNITE_MULT, arcadeIgniteTier(battleIndex))
     return { strength: mult, intelligence: mult, hp: mult, maxHp: mult }
 }
 
@@ -383,7 +388,7 @@ function arcadeOpenRewards(subtitle, rewards) {
             amount: reward[$ "amount"] ?? 0,
             onSelect: method({ reward: reward }, function() {
                 reward.apply()
-                arcadeAfterReward()
+                if (!(reward[$ "deferAfter"] ?? false)) { arcadeAfterReward() }
             })
         })
     }
@@ -442,6 +447,24 @@ function arcadeRewardPool() {
     return { ids: arcadeCardIds(), rarities: zoneContent().rewardRarities }
 }
 
+function arcadeRewardCardRarity() {
+    var deck = deckOf(arcadeData().arcade.character)
+    var minRarity = CardsRarity.Epic
+    var found = false
+    for (var i = 0; i < array_length(deck.cards); i++) {
+        if (!cardCanVaryRarity(deck.cards[i].id)) { continue }
+        found = true
+        if (deck.cards[i].rarity < minRarity) { minRarity = deck.cards[i].rarity }
+    }
+    return found ? minRarity : CardsRarity.Default
+}
+
+function arcadeRollRewardCardRef() {
+    var ref = rollOneReward(arcadeRewardPool())
+    if (cardCanVaryRarity(ref.id)) { ref.rarity = arcadeRewardCardRarity() }
+    return ref
+}
+
 function arcadeCommonReward(kind) {
     switch (kind) {
         case "stat":
@@ -468,7 +491,7 @@ function arcadeCommonReward(kind) {
                 arcadeData().arcade.hero.mana = arcadeHeroMaxMana()
             })}
         default:
-            var cardRef = rollOneReward(arcadeRewardPool())
+            var cardRef = arcadeRollRewardCardRef()
             var cardCard = cardFromRef(cardRef)
             var cardLabel = (cardCard != undefined) ? cardDisplayName(cardCard) : loc("arcade.randomCard")
             return { label: cardLabel, card: cardCard, apply: method({ ref: cardRef }, function() {
@@ -489,10 +512,35 @@ function arcadeHighReward(which) {
                 arcadeData().arcade.hero.reviveCharges += 1
             })}
         default:
-            return { label: loc("arcade.raiseRarity"), title: loc("arcade.tile.raiseRarity"), apply: method(undefined, function() {
-                arcadeRaiseLowestCard()
+            return { label: loc("arcade.raiseRarity"), title: loc("arcade.tile.raiseRarity"), deferAfter: true, apply: method(undefined, function() {
+                arcadeOpenUpgradeChoice()
             })}
     }
+}
+
+function arcadeOpenUpgradeChoice() {
+    var character = arcadeData().arcade.character
+    var deck = deckOf(character)
+    var items = []
+    for (var i = 0; i < array_length(deck.cards); i++) {
+        var entry = deck.cards[i]
+        if (!cardCanVaryRarity(entry.id) || entry.rarity >= CardsRarity.Epic) { continue }
+        var preview = cardBuild(entry.id, min(CardsRarity.Epic, entry.rarity + 1))
+        if (preview == undefined) { continue }
+        array_push(items, {
+            card: preview,
+            onSelect: method({ character: character, slot: entry.slot }, function() {
+                arcadeRaiseCardRarity(character, slot)
+                arcadeAfterReward()
+            })
+        })
+    }
+    if (array_length(items) == 0) {
+        arcadeGrantRewardCard(arcadeRollRewardCardRef())
+        arcadeAfterReward()
+        return
+    }
+    modalOpen(modalCardGrid(loc("arcade.upgradeTitle"), items))
 }
 
 function arcadeRaiseCardRarity(character, slot) {

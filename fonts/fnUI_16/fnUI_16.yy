@@ -362,7 +362,7 @@
     "1277":{"character":1277,"h":30,"offset":0,"shift":9,"w":8,"x":279,"y":66,},
     "1278":{"character":1278,"h":30,"offset":0,"shift":9,"w":9,"x":268,"y":66,},
     "1279":{"character":1279,"h":30,"offset":0,"shift":8,"w":8,"x":443,"y":98,},
-    "9647":{"character":9647,"h":30,"offset":4,"shift":20,"w":12,"x":173,"y":226,},
+    "9647":{"character":9647,"h":30,"offset":6,"shift":20,"w":12,"x":173,"y":226,},
   },
   "hinting":0,
   "includeTTF":false,
