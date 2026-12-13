@@ -129,6 +129,16 @@ function fitWrappedText(text, areaW, areaH, maxLineH = 1000000) {
             continue
         }
         var fitScale = min(1, min(areaW / max(1, textWidth), areaH / max(1, textHeight)))
+        // После уменьшения по высоте остаётся пустая ширина: переносим строки шире
+        // с учётом масштаба, чтобы было меньше строк и текст получился крупнее
+        if (fitScale < 1) {
+            var widerWrapped = wrapTextToWidth(text, areaW / fitScale)
+            var widerScale = min(1, min(areaW / max(1, string_width(widerWrapped)), areaH / max(1, string_height(widerWrapped))))
+            if (widerScale > fitScale) {
+                fitScale = widerScale
+                wrapped = widerWrapped
+            }
+        }
         var effective = fitScale * ladder[index].lineH // итоговая высота строки на экране
         if (effective >= fallbackSize) {
             fallbackSize = effective

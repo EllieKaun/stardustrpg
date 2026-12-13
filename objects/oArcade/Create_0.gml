@@ -68,6 +68,31 @@ pressIntermissionButton = function(action) {
     }
 }
 
+// Фокус кнопок для клавиатуры: верхний ряд Cards | Next, снизу Exit
+focusedButton = arcadeDeckValid() ? ArcadeButton.Next : ArcadeButton.Cards
+focusedTopButton = focusedButton
+lastMouseX = device_mouse_x_to_gui(0)
+lastMouseY = device_mouse_y_to_gui(0)
+inputBlockedLastFrame = true
+
+setFocusedButton = function(action) {
+    var buttons = intermissionButtons()
+    if (!buttons[action].enabled) { return }
+    focusedButton = action
+    if (action != ArcadeButton.Exit) { focusedTopButton = action }
+}
+
+moveIntermissionFocus = function(dirX, dirY) {
+    if (dirY > 0 && focusedButton != ArcadeButton.Exit) {
+        setFocusedButton(ArcadeButton.Exit)
+    } else if (dirY < 0 && focusedButton == ArcadeButton.Exit) {
+        setFocusedButton(focusedTopButton)
+        if (focusedButton == ArcadeButton.Exit) { setFocusedButton(ArcadeButton.Cards) }
+    } else if (dirX != 0 && focusedButton != ArcadeButton.Exit) {
+        setFocusedButton((dirX < 0) ? ArcadeButton.Cards : ArcadeButton.Next)
+    }
+}
+
 global.uiModal = false
 
 resumeArcade = function() {

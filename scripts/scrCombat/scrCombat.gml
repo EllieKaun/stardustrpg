@@ -274,8 +274,13 @@ function cardCarriesWeakStatus(card, target) {
     return false
 }
 
+// Лимит урона врагов по герою: до победы над марионеткой, не в аркаде
+function enemyDamageCapActive() {
+    return !isBossDefeated() && !arcadeIsActive()
+}
+
 function capEnemyDamageToHero(caster, target, damage) {
-    if (isBossDefeated()) { return damage }
+    if (!enemyDamageCapActive()) { return damage }
     if (caster == undefined || caster == noone || !caster.isEnemy) { return damage }
     if (target == undefined || target == noone || target.isEnemy) { return damage }
     return min(damage, ENEMY_DAMAGE_CAP)

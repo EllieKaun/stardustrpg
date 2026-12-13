@@ -33,7 +33,7 @@ function initEffectRegistry() {
             var dotDamage = (effect.damageType == DamageTypes.True)
                 ? rawValue
                 : mitigateDamage(character, effect, rawValue)
-            if (!isBossDefeated() && !character.isEnemy) {
+            if (enemyDamageCapActive() && !character.isEnemy) {
                 dotDamage = min(dotDamage, ENEMY_DAMAGE_CAP)
             }
             character.applyDamage(dotDamage)

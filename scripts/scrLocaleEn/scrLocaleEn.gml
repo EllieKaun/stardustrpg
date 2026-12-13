@@ -462,7 +462,7 @@ function locDefineEn() {
     translations[$ "card.desc.bossClone"] = "clones itself into all empty slots"
     translations[$ "card.desc.forestSupplyBag"] = "gather ingredients (spends all energy)"
     translations[$ "card.desc.forestGather"] = "discard a random card and gather ingredients"
-    translations[$ "card.desc.forestProvoke"] = "enemies attack this hero for {turns}; grants a random ingredient each turn"
+    translations[$ "card.desc.forestProvoke"] = "draws enemy attacks ({turns}); +1 ingredient each turn"
     translations[$ "card.desc.emptyFlask.empty"] = "deals minor physical damage to an enemy"
     translations[$ "card.desc.emptyFlask.flower"] = "grants bonus health to an ally"
     translations[$ "card.desc.emptyFlask.mushroom"] = "deals pure damage to an enemy"

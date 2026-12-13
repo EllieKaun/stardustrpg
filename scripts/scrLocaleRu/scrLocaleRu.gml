@@ -441,7 +441,7 @@ function locDefineRu() {
     translations[$ "card.desc.bossClone"] = "клонирует себя во все пустые слоты"
     translations[$ "card.desc.forestSupplyBag"] = "собрать ингредиенты (тратит всю энергию)"
     translations[$ "card.desc.forestGather"] = "сбросить случайную карту и собрать ингредиенты"
-    translations[$ "card.desc.forestProvoke"] = "враги атакуют этого героя {turns}; каждый ход даёт случайный ингредиент"
+    translations[$ "card.desc.forestProvoke"] = "притягивает атаки врагов ({turns}); +1 ингредиент за ход"
     translations[$ "card.desc.emptyFlask.empty"] = "наносит небольшой физический урон врагу"
     translations[$ "card.desc.emptyFlask.flower"] = "даёт союзнику избыточное здоровье"
     translations[$ "card.desc.emptyFlask.mushroom"] = "наносит чистый урон врагу"

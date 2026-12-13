@@ -1,5 +1,5 @@
 {
-  "$GMExtension":"",
+  "$GMExtension":"v1",
   "%Name":"GameAnalyticsExt",
   "androidactivityinject":"",
   "androidclassname":"GameAnalyticsExt",
@@ -290,8 +290,10 @@
   ],
   "iosThirdPartyFrameworkEntries":[],
   "license":"",
+  "maccodeinjection":"",
   "maccompilerflags":"",
   "maclinkerflags":"",
+  "macProps":false,
   "macsourcedir":"",
   "name":"GameAnalyticsExt",
   "options":[],

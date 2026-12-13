@@ -98,8 +98,8 @@
 #macro ARCADE_ENERGY_PER_TURN 2
 #macro ARCADE_POSTBATTLE_RESTORE 0.20
 #macro ARCADE_ENEMY_CARDS 6
-#macro ARCADE_ENEMY_MULT_MAX 6 // множитель статов врагов в последнем бою
-#macro ARCADE_ENEMY_IGNITE_MULT 1.8 // доп. множитель статов за каждый пройденный ignite-порог (апгрейд колоды)
+#macro ARCADE_ENEMY_MULT_MAX 5 // множитель статов врагов в последнем бою
+#macro ARCADE_ENEMY_IGNITE_MULT 1.4 // доп. множитель статов за каждый пройденный ignite-порог (апгрейд колоды)
 #macro ARCADE_ENEMIES_MIN 2
 #macro ARCADE_ENEMIES_MAX 4
 #macro ARCADE_HIGH_REWARD_CHANCE 0.1

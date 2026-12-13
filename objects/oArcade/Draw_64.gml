@@ -6,8 +6,6 @@ var arcade = arcadeData().arcade
 var guiWidth = display_get_gui_width()
 var guiHeight = display_get_gui_height()
 
-var mouseX = device_mouse_x_to_gui(0)
-var mouseY = device_mouse_y_to_gui(0)
 var buttons = intermissionButtons()
 
 draw_set_font(uiFont())
@@ -21,9 +19,7 @@ drawUiTextOutline(guiWidth / 2,
 
 for (var buttonIndex = 0; buttonIndex < array_length(buttons); buttonIndex++) {
     var button = buttons[buttonIndex]
-    var hovered = button.enabled && !global.uiModal
-        && pointInRect(mouseX, mouseY, button.x, button.y, button.w, button.h)
-    if (hovered) {
+    if (button.enabled && !global.uiModal && button.action == focusedButton) {
         drawStretchedOutline(sprDialogConfirm, button.x, button.y, button.w, button.h, c_yellow, max(2, round(guiScale())))
     }
     draw_sprite_stretched_ext(sprDialogConfirm, 0, button.x, button.y, button.w, button.h, c_white, button.enabled ? 1 : 0.5)
