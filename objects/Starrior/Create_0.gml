@@ -148,6 +148,10 @@ function applyDamage(value, big = false) {
     if (hp <= 0 && reviveCharges > 0) {
         reviveCharges -= 1
         hp = round(maxHp * REVIVE_HP_SHARE)
+        var wasSuppressed = global.suppressEffectVisual
+        global.suppressEffectVisual = false
+        showEffectNotification(ResurrectionEffect(hphealEffect), EffectVisualizerType.TimeBased, 1)
+        global.suppressEffectVisual = wasSuppressed
     }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)

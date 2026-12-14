@@ -202,7 +202,9 @@ function doMenuAction(action) {
         case BattleMenuAction.Shuffle:
             shuffleDeckAndTake4(selectedCharacter)
             analyticsShuffle() // аналитика: игрок перетасовал колоду
-            skipTurn()
+            selectedCharacter.energy -= 1
+            changeBattleState(BattleStates.AfterPlayChecks)
+            afterPlayChecks()
         break
         case BattleMenuAction.Run:
             if (!global.battleEncounter.canFlee) { break }
