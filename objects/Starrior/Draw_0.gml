@@ -3,33 +3,7 @@ if (gone) { exit }
 
 // Анимация исчезновения
 if (disappearing) {
-    var currentSprite = sprite_index
-    var spriteWidth = sprite_get_width(currentSprite)
-    var spriteHeight = sprite_get_height(currentSprite)
-
-    if (!surface_exists(disappearSurf)) {
-        disappearSurf = surface_create(spriteWidth, spriteHeight)
-    } else if (surface_get_width(disappearSurf) != spriteWidth || surface_get_height(disappearSurf) != spriteHeight) {
-        surface_free(disappearSurf)
-        disappearSurf = surface_create(spriteWidth, spriteHeight)
-    }
-
-    surface_set_target(disappearSurf)
-    draw_clear_alpha(c_black, 0)
-    // спрайт персонажа
-    draw_sprite(currentSprite, image_index, sprite_get_xoffset(currentSprite), sprite_get_yoffset(currentSprite))
-
-    // стираем альфу там, где непрозрачна маска
-    gpu_set_blendmode_ext(bm_zero, bm_inv_src_alpha)
-
-    var maskNumber = sprite_get_number(disappearMaskSpr)
-    var maskFrame = clamp(floor(disappearTimer), 0, maskNumber - 1)
-    draw_sprite_stretched(disappearMaskSpr, maskFrame, 0, 0, spriteWidth, spriteHeight) 
-    gpu_set_blendmode(bm_normal)
-    surface_reset_target()
-
-    // учитываем зеркалирование (у марионеток героев image_xscale = -1)
-    draw_surface_ext(disappearSurf, x - image_xscale * sprite_get_xoffset(currentSprite), y - image_yscale * sprite_get_yoffset(currentSprite), image_xscale, image_yscale, 0, c_white, 1)
+    drawDissolving()
     exit
 }
 

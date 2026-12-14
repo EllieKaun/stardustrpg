@@ -49,7 +49,11 @@ disappearing = false
 disappearTimer = 0
 gone = false
 destroyWhenGone = false // марионетку убрали из боя, удалить после растворения
-disappearSurf = -1
+dissolveMaskSampler = shader_get_sampler_index(shDissolve, "u_mask")
+dissolveSpriteUV = shader_get_uniform(shDissolve, "u_spriteUV")
+dissolveSpriteTrim = shader_get_uniform(shDissolve, "u_spriteTrim")
+dissolveMaskUV = shader_get_uniform(shDissolve, "u_maskUV")
+dissolveMaskTrim = shader_get_uniform(shDissolve, "u_maskTrim")
 disappearMaskSpr = sprDisappear 
 
 // Спрайты
@@ -65,55 +69,54 @@ spriteActionKO = sprLanaBattleKO
 // Коллбэк
 actionCallback = undefined
 
-function changeActionState(state, callback, spriteOverride = noone) {
+function actionSprite(state) {
+    switch (state) {
+        case StarriorStates.Attack:   return spriteActionAttack
+        case StarriorStates.Cast:     return spriteActionCast
+        case StarriorStates.Spell:    return spriteActionSpell
+        case StarriorStates.Spawn:    return spriteActionSpawn
+        case StarriorStates.Dance:    return spriteActionDance
+        case StarriorStates.KnockOut: return spriteActionKO
+    }
+    return spriteActionIdle
+}
+
+function changeActionState(state, callback = undefined, spriteOverride = noone) {
+    var interrupted = actionCallback
     actionState = state
     actionCallback = callback
 
-    switch (actionState) {
-        case StarriorStates.Idle:
-            sprite_index = spriteActionIdle
-        break
-        case StarriorStates.Attack:
-            sprite_index = spriteActionAttack
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Cast:
-            sprite_index = spriteActionCast
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Spell:
-            sprite_index = spriteActionSpell
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Spawn:
-            sprite_index = spriteActionSpawn
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Dance:
-            sprite_index = spriteActionDance
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.KnockOut:
-            sprite_index = spriteActionKO
-            image_index = 0;
-            if image_number > 1 {
-                image_speed = 1
-            } else {
-                image_speed = 0
-            }
-        break
-    }
+    sprite_index = (spriteOverride != noone) ? spriteOverride : actionSprite(state)
+    image_index = 0
+    image_speed = (state == StarriorStates.KnockOut && image_number <= 1) ? 0 : 1
 
-    if (spriteOverride != noone) {
-        sprite_index = spriteOverride
-        image_index = 0
-        image_speed = 1
-    }
+    if (!is_undefined(interrupted)) { interrupted() }
+}
+
+function finishAction() {
+    var callback = actionCallback
+    actionCallback = undefined
+    changeActionState(StarriorStates.Idle)
+    if (!is_undefined(callback)) { callback() }
+}
+
+function drawDissolving() {
+    var maskFrame = clamp(floor(disappearTimer), 0, sprite_get_number(disappearMaskSpr) - 1)
+    var spriteUvs = sprite_get_uvs(sprite_index, image_index)
+    var maskUvs = sprite_get_uvs(disappearMaskSpr, maskFrame)
+    var spriteW = sprite_get_width(sprite_index)
+    var spriteH = sprite_get_height(sprite_index)
+    var maskW = sprite_get_width(disappearMaskSpr)
+    var maskH = sprite_get_height(disappearMaskSpr)
+
+    shader_set(shDissolve)
+    texture_set_stage(dissolveMaskSampler, sprite_get_texture(disappearMaskSpr, maskFrame))
+    shader_set_uniform_f(dissolveSpriteUV, spriteUvs[0], spriteUvs[1], spriteUvs[2], spriteUvs[3])
+    shader_set_uniform_f(dissolveSpriteTrim, spriteUvs[4] / spriteW, spriteUvs[5] / spriteH, spriteUvs[6], spriteUvs[7])
+    shader_set_uniform_f(dissolveMaskUV, maskUvs[0], maskUvs[1], maskUvs[2], maskUvs[3])
+    shader_set_uniform_f(dissolveMaskTrim, maskUvs[4] / maskW, maskUvs[5] / maskH, maskUvs[6], maskUvs[7])
+    draw_self()
+    shader_reset()
 }
 
 function getOriginalDeck() {

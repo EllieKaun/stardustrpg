@@ -302,6 +302,7 @@
     {"id":{"name":"sprPuppetManagement","path":"scripts/sprPuppetManagement/sprPuppetManagement.yy",},},
     {"id":{"name":"sprSpawnerUtils","path":"scripts/sprSpawnerUtils/sprSpawnerUtils.yy",},},
     {"id":{"name":"util_ga_arrayToJsonString","path":"scripts/util_ga_arrayToJsonString/util_ga_arrayToJsonString.yy",},},
+    {"id":{"name":"shDissolve","path":"shaders/shDissolve/shDissolve.yy",},},
     {"id":{"name":"shHitFlash","path":"shaders/shHitFlash/shHitFlash.yy",},},
     {"id":{"name":"BattleMusic","path":"sounds/BattleMusic/BattleMusic.yy",},},
     {"id":{"name":"CardFly","path":"sounds/CardFly/CardFly.yy",},},

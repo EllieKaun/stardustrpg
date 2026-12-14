@@ -20,10 +20,6 @@ if (disappearing) {
     if (disappearTimer >= sprite_get_number(disappearMaskSpr)) {
         disappearing = false
         gone = true
-        if (surface_exists(disappearSurf)) { 
-            surface_free(disappearSurf)
-            disappearSurf = -1
-        }
         if (destroyWhenGone) {
             instance_destroy()
             exit
