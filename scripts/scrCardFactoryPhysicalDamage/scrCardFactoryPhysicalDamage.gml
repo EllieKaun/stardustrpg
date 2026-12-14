@@ -25,7 +25,7 @@ function createPhysicalDamageMultipleTargetCard(rarity = CardsRarity.Default) {
         rarity,
         targetType,
         StarriorStates.Attack,
-        1,
+        groupAttackEnergy(),
         [ DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType)) ],
         atcCard,
         atcGroup,
@@ -66,7 +66,7 @@ function createPhysicalDamageStunChanseMultipleTargetCard(rarity = CardsRarity.D
         rarity,
         targetType,
         StarriorStates.Attack,
-        1,
+        groupAttackEnergy(),
         [
             DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType)),
             StunEffect(1, 0.1)
@@ -90,7 +90,8 @@ function createPhysicalDamageBleedingChanseSingleTargetCard(rarity = CardsRarity
         StarriorStates.Attack,
         1,
         [
-            DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), slice),
+            // звук удара выключен: вместо него звучит порез из Bleeding
+            DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), slice, noone),
             Bleeding(2, 1, 0.1)
         ],
         atcCard,
@@ -110,9 +111,10 @@ function createPhysicalDamageBleedingChanseMultipleTargetCard(rarity = CardsRari
         rarity,
         targetType,
         StarriorStates.Attack,
-        1,
+        groupAttackEnergy(),
         [
-            DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), slice),
+            // звук удара выключен: вместо него звучит порез из Bleeding
+            DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), slice, noone),
             Bleeding(2, 1, 0.1)
         ],
         atcCard,
@@ -154,7 +156,7 @@ function createPhysicalDamageBombChanseMultipleTargetCard(rarity = CardsRarity.D
         rarity,
         targetType,
         StarriorStates.Attack,
-        1,
+        groupAttackEnergy(),
         [
             DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), bombEffect),
             BombEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), 0.1)
@@ -198,7 +200,7 @@ function createPhysicalDamageWeakeningChanseMultipleTargetCard(rarity = CardsRar
         rarity,
         targetType,
         StarriorStates.Attack,
-        1,
+        groupAttackEnergy(),
         [
             DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType)),
             WeakeningEffect(1, 0.1, Timing.Overtime)
@@ -239,7 +241,7 @@ function createPhysicalDamageVampirismChanceMultipleTargetCard(rarity = CardsRar
         rarity,
         targetType,
         StarriorStates.Attack,
-        1,
+        groupAttackEnergy(),
         [ VampirismEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), 0.1) ],
         atcCard,
         vampGroup,

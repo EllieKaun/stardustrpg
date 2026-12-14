@@ -49,6 +49,7 @@ function initEffectRegistry() {
 
     // Лечение: мгновенное и по времени
     variable_struct_set(effectsRepository, "Heal", {
+        icon: OverhealthIcon, // видна, пока действует лечение со временем
         onInstant: function(effect, caster, targets) { 
             executeHealing(effect, caster, targets) 
         },
@@ -88,7 +89,8 @@ function initEffectRegistry() {
         onInstant: function(effect, caster, targets) {
             if (targets.isPuppet) { return }
             if (!targets.isKO()) { return } // воскрешают только павшего
-            targets.hp = floor(targets.maxHp / 2) // поднять на половину HP
+            targets.hp = max(1, floor(targets.maxHp / 2)) // поднять на половину HP
+            array_resize(targets.effects, 0) // статусы не переживают гибель
             targets.changeActionState(StarriorStates.Idle, undefined) // снять нокаут
             targets.showEffectNotification(effect, EffectVisualizerType.TimeBased, 1)
         },
@@ -96,14 +98,18 @@ function initEffectRegistry() {
 
     // OnActions
     variable_struct_set(effectsRepository, "AddEnergy", {
-        onPlay: function(effect, caster, targets) { targets.energy += effect.value },
+        onPlay: function(effect, caster, targets) {
+            // у того, кто сейчас не ходит, энергия сбросится в начале хода, поэтому копим её отдельно
+            if (targets == Battle.selectedCharacter) { targets.energy += effect.value }
+            else { targets.nextTurnEnergy += effect.value }
+        },
     })
     variable_struct_set(effectsRepository, "CopyCard", {
         onPlay: function(effect, caster, targets) {},
     })
     variable_struct_set(effectsRepository, "ShuffleDeck", {
         onPlay: function(effect, caster, targets) {
-            with (Battle) { shuffleDeckAndTake4(selectedCharacter) }
+            with (Battle) { shuffleDeckAndTake4(targets) }
         },
     })
     variable_struct_set(effectsRepository, "DrawCard", {
@@ -155,9 +161,11 @@ function initEffectRegistry() {
                 target.image_blend = c_white
             } else {
                 var hand = target.getCardsInHand()
-                if (array_length(hand) > 0) {
+                var casterHand = caster.getCardsInHand()
+                if (array_length(hand) > 0 && array_length(casterHand) < MAX_CARDS_IN_HAND) {
                     var picked = hand[irandom(array_length(hand) - 1)]
-                    array_push(caster.deck.cardsInHand, picked)
+                    removeCardFromHand(target, picked)
+                    array_push(casterHand, picked)
                 }
             }
 
@@ -363,6 +371,7 @@ function statusNameIcon(effect) {
         case StatusNames.Freeze: return FreezeIcon
         case StatusNames.Shock: return ShockIcon 
         case StatusNames.Poison: return BurnIcon    
+        case StatusNames.Provoke: return TauntIcon
     }
     return noone
 }
@@ -375,7 +384,7 @@ function weaknessIcon(statusName) {
         case StatusNames.Bleeding: return BleedIcon
         case StatusNames.Freeze: return FreezeIcon
         case StatusNames.Shock: return ShockIcon
-        case StatusNames.Poison: return ShockIcon
+        case StatusNames.Poison: return BurnIcon // как в statusNameIcon
     }
     return noone
 }
@@ -401,6 +410,7 @@ function buffIcon(effect, isBuff) {
         case ModifiersToBuff.PhysicalDamage: return isBuff ? StrBuffStatus : StrDebuff
         case ModifiersToBuff.MagicalDamage: return isBuff ? MagicBuffStatus : MagicDebuff
         case ModifiersToBuff.PhysicalProtection: return isBuff ? GutsBuff : GutsDebuff
+        case ModifiersToBuff.MagicalProtection: return isBuff ? AuraBuffStatus : AuraDebuff
     }
     return noone
 }
@@ -500,7 +510,8 @@ function WeakeningEffect(duration, chance, timing) {
 // Взрыв: мгновенный удар (statusName Bomb)
 function BombEffect(damageType, value, chance, sprite = bombEffect, sound = noone) {
     var effect = { type: EffectTypes.Damage, damageType: damageType, value: value,
-              chance: chance, statusName: StatusNames.Bomb, timing: Timing.Instant, sound: sound }
+              chance: chance, statusName: StatusNames.Bomb, timing: Timing.Instant, sound: sound,
+              showOnTrigger: true } // взрыв виден, только когда бомба действительно сработала
     if (sprite != noone) { effect.sprite = sprite }
     return effect
 }

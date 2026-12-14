@@ -101,6 +101,10 @@ resumeArcade = function() {
         changeArcadeState(ArcadeState.Lost)
         return 
     }
+    if (arcade[$ "rewardPending"] ?? false) { // вышли из игры, не выбрав награду
+        arcadeOpenRewardChoice()
+        return
+    }
     if (arcade.battleIndex >= arcade.total) {
         changeArcadeState(ArcadeState.Won)
         return

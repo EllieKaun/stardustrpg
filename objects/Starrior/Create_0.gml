@@ -9,6 +9,7 @@ mana = 0
 maxMana = 0
 energy = 0
 maxEnergy = 0
+nextTurnEnergy = 0 // энергия от союзника, придёт в начале хода
 
 // Заморозка анимации на паузе
 pauseFrozen = false
@@ -151,10 +152,8 @@ function applyDamage(value, big = false) {
     if (hp <= 0 && reviveCharges > 0) {
         reviveCharges -= 1
         hp = round(maxHp * REVIVE_HP_SHARE)
-        var wasSuppressed = global.suppressEffectVisual
-        global.suppressEffectVisual = false
-        showEffectNotification(ResurrectionEffect(hphealEffect), EffectVisualizerType.TimeBased, 1)
-        global.suppressEffectVisual = wasSuppressed
+        array_resize(effects, 0) // статусы не переживают гибель
+        showTriggeredEffect(ResurrectionEffect(ressurection)) // феникс
     }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)
@@ -199,12 +198,25 @@ function isKO() {
     return hp <= 0
 }
 
+// Эффект, который сработал прямо в фазе применения урона (взрыв бомбы, авто-воскрешение).
+// Остальные эффекты карты к этому моменту уже показаны, поэтому обычный показ там отключён
+function showTriggeredEffect(effect, scale = 1) {
+    var wasSuppressed = global.suppressEffectVisual
+    global.suppressEffectVisual = false
+    var visualizer = showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
+    global.suppressEffectVisual = wasSuppressed
+    if (visualizer != noone) {
+        visualizer.image_xscale = scale
+        visualizer.image_yscale = scale
+    }
+}
+
 function showEffectNotification(effect, dismissMode, duration) {
-    if (global.suppressEffectVisual) { return } // фаза применения
+    if (global.suppressEffectVisual) { return noone } // фаза применения
     if (variable_instance_exists(effect, "sound") && effect.sound != noone) {
         playSfx(effect.sound, 1, false)
     }
-    if !variable_instance_exists(effect, "sprite") { return }
+    if !variable_instance_exists(effect, "sprite") { return noone }
     var visualizer = instance_create_depth(x, y, depth - 1, oEffectVisualizer)
     visualizer.sprite_index = effect.sprite
     visualizer.image_speed = 1
@@ -215,4 +227,5 @@ function showEffectNotification(effect, dismissMode, duration) {
     if (dismissMode == EffectVisualizerType.TimeBased) {
         visualizer.alarm[0] = duration * game_get_speed(gamespeed_fps)
     }
+    return visualizer
 }

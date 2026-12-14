@@ -124,7 +124,7 @@ function cardDurationTurns(card) {
     for (var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
         var effect = effects[effectIndex]
         if (is_struct(effect) && variable_struct_exists(effect, "duration") && is_real(effect.duration)) {
-            return effect.duration
+            return effect.duration + (card[$ "bonusTurns"] ?? 0)
         }
     }
     return undefined

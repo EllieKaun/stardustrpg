@@ -320,7 +320,7 @@ function drawMenuBadge(badgeX, badgeY, badgeScale, label, hotkey, ballOnLeft, co
     draw_set_halign(fa_center)
     draw_set_valign(fa_middle)
     draw_set_color(colorMain)
-    draw_text_transformed(floor(badgeX + badgeWidth * 0.5 + textShift), floor(badgeY + badgeHeight * 0.5), label, scale, scale, 0)
+    draw_text_transformed(floor(badgeX + badgeWidth * 0.5 + textShift), floor(badgeY + badgeHeight * 0.5 + textInkShift(scale)), label, scale, scale, 0)
 
     var ballCenterX = ballOnLeft ? badgeX : badgeX + badgeWidth
     var ballCenterY = badgeY + badgeHeight * 0.5
@@ -331,7 +331,7 @@ function drawMenuBadge(badgeX, badgeY, badgeScale, label, hotkey, ballOnLeft, co
 
     draw_set_color(colorPanel)
     var hotkeyScale = uiTextScale(hotkey, size.textH, badgeHeight * 0.6)
-    draw_text_transformed(floor(ballCenterX), floor(ballCenterY), hotkey, hotkeyScale, hotkeyScale, 0)
+    draw_text_transformed(floor(ballCenterX), floor(ballCenterY + textInkShift(hotkeyScale)), hotkey, hotkeyScale, hotkeyScale, 0)
 
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)

@@ -110,49 +110,76 @@ function wrapTextToWidth(text, maxW) {
     return wrappedText
 }
 
-// Подбор шрифта под область
-function fitWrappedText(text, areaW, areaH, maxLineH = 1000000) {
+// Во сколько раз текст должен стать крупнее, чтобы ради этого взять дробный масштаб вместо чёткого размера
+#macro TEXT_FIT_SCALED_GAIN 1.25
+#macro TEXT_FIT_SCALE_STEPS 7
+
+// Наибольший масштаб текущего шрифта, при котором текст с переносами влезает в область
+function fitTextScaled(text, areaW, areaH) {
+    var low = 0
+    var high = 1
+    var fitted = undefined
+    for (var step = 0; step < TEXT_FIT_SCALE_STEPS; step++) {
+        var textScale = (low + high) / 2
+        var wrapped = wrapTextToWidth(text, areaW / textScale)
+        if (string_width(wrapped) * textScale <= areaW && string_height(wrapped) * textScale <= areaH) {
+            fitted = { scale: textScale, text: wrapped }
+            low = textScale
+        } else {
+            high = textScale
+        }
+    }
+    if (fitted != undefined) { return fitted }
+    var wrappedText = wrapTextToWidth(text, areaW)
+    return {
+        scale: min(1, areaW / max(1, string_width(wrappedText)), areaH / max(1, string_height(wrappedText))),
+        text: wrappedText
+    }
+}
+
+// Подбор шрифта под область: самый крупный размер лесенки, который влезает без масштаба.
+// Размеры лесенки отличаются вдвое (16 -> 32), поэтому с allowScaled следующий размер ужимается под область,
+// если так текст заметно крупнее. Рисовать такой текст нужно со сглаживанием (texfilter)
+function fitWrappedText(text, areaW, areaH, maxLineH = 1000000, allowScaled = false) {
     if (!variable_global_exists("uiFontLadder")) { uiFontInit() }
     var ladder = global.uiFontLadder
     var prevFont = draw_get_font()
     var best = undefined
-    var fallback = undefined
-    var fallbackSize = -1
+    var bestLineH = 0
     for (var index = 0; index < array_length(ladder); index++) {
-        if (ladder[index].lineH > maxLineH && (best != undefined || fallback != undefined)) { break }
-        draw_set_font(ladder[index].font)
+        var entry = ladder[index]
+        if (entry.lineH > maxLineH && best != undefined) { break }
+        draw_set_font(entry.font)
         var wrapped = wrapTextToWidth(text, areaW)
-        var textWidth = string_width(wrapped)
-        var textHeight = string_height(wrapped)
-        if (textWidth <= areaW && textHeight <= areaH) {
-            best = { font: ladder[index].font, scale: 1, text: wrapped }
+        if (string_width(wrapped) <= areaW && string_height(wrapped) <= areaH) {
+            best = { font: entry.font, scale: 1, text: wrapped }
+            bestLineH = entry.lineH
             continue
         }
-        var fitScale = min(1, min(areaW / max(1, textWidth), areaH / max(1, textHeight)))
-        // После уменьшения по высоте остаётся пустая ширина: переносим строки шире
-        // с учётом масштаба, чтобы было меньше строк и текст получился крупнее
-        if (fitScale < 1) {
-            var widerWrapped = wrapTextToWidth(text, areaW / fitScale)
-            var widerScale = min(1, min(areaW / max(1, string_width(widerWrapped)), areaH / max(1, string_height(widerWrapped))))
-            if (widerScale > fitScale) {
-                fitScale = widerScale
-                wrapped = widerWrapped
+        // первый невлезший размер: дальше шрифты только крупнее
+        if (best == undefined || allowScaled) {
+            var scaled = fitTextScaled(text, areaW, areaH)
+            if (best == undefined || scaled.scale * entry.lineH >= bestLineH * TEXT_FIT_SCALED_GAIN) {
+                best = { font: entry.font, scale: scaled.scale, text: scaled.text }
             }
         }
-        var effective = fitScale * ladder[index].lineH // итоговая высота строки на экране
-        if (effective >= fallbackSize) {
-            fallbackSize = effective
-            fallback = { font: ladder[index].font, scale: fitScale, text: wrapped }
-        }
+        break
     }
     draw_set_font(prevFont)
-    return best ?? fallback
+    return best
 }
 
 function drawUiText(textX, textY, text, targetHeight, maxWidth = 1000000) {
     var textScale = uiTextScale(text, targetHeight, maxWidth)
     draw_text_transformed(floor(textX), floor(textY), text, textScale, textScale, 0)
     return textScale
+}
+
+// Цифры и заглавные буквы стоят в строке шрифта выше середины (снизу место под хвосты букв).
+// На сколько опустить текст с fa_middle, чтобы он встал ровно по центру. Шрифт должен быть уже выбран
+#macro TEXT_INK_SHIFT (3 / 32)
+function textInkShift(textScale) {
+    return string_height("0") * textScale * TEXT_INK_SHIFT
 }
 
 // Чуть более жирный текст: рисуем дважды со смещением вдоль оси X карты

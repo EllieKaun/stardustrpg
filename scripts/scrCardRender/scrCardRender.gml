@@ -62,6 +62,11 @@ function cardDisplayStats(card) {
 #macro CARD_FACE_BUCKET_PX 6
 // На сколько пикселей арта приподнять токен стоимости энергии 
 #macro CARD_COST_TOKEN_RAISE_PX 0
+// Середина звезды (мана) и сердца (хп) относительно центра карты, в пикселях арта
+#macro CARD_COST_MP_X 39
+#macro CARD_COST_MP_Y -75
+#macro CARD_COST_HP_X 41
+#macro CARD_COST_HP_Y -78
 
 // faceW,faceH — фактический размер границы карт
 function cardFaceLayout(card, faceW, faceH) {
@@ -81,7 +86,7 @@ function cardFaceLayout(card, faceW, faceH) {
     var prevFont = draw_get_font()
     // описание с карты 
     var descText = cardDisplayDesc(card)
-    var fittedText = fitWrappedText(descText, areaW, areaH)
+    var fittedText = fitWrappedText(descText, areaW, areaH, undefined, true)
 
     var costTxt = string(card.costValue())
     var costScale = uiTextScale(costTxt, bucketH * 0.16, bucketW * 0.24)
@@ -137,8 +142,11 @@ function drawCardFace(card, centerX, centerY, cardWidth, cardHeight, angle, scal
 
     // стоимость
     draw_set_font(layout.costFont)
-    drawCardStatText(centerX, centerY, cardWidth * scale * 0.28, -cardHeight * scale * 0.36, angle,
-        layout.costTxt, tint, layout.costScale * scale)
+    var costIsHp = (card.cardTokenSpr == hpCostToken)
+    var costTextScale = layout.costScale * scale
+    var costLocalX = (costIsHp ? CARD_COST_HP_X : CARD_COST_MP_X) * spriteScaleX
+    var costLocalY = (costIsHp ? CARD_COST_HP_Y : CARD_COST_MP_Y) * spriteScaleY + textInkShift(costTextScale)
+    drawCardStatText(centerX, centerY, costLocalX, costLocalY, angle, layout.costTxt, tint, costTextScale)
     gpu_set_texfilter(prevTexFilter)
 
     draw_set_halign(fa_left)

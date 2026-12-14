@@ -42,21 +42,29 @@ if (keyboard_check_pressed(vk_f11)) {
     setDisplayMode(!global.displayFullscreen)
 }
 
+// Поверх колоды или магазина открыто окно, сначала закрывают его
+var modalOnTop = modalHoldsInput()
+
 // Esc - закрыть открытое окно (декбилдер/магазин), иначе переключатель паузы
-if (keyboard_check_pressed(vk_escape)) {
-    if (instance_exists(oDeckBuilder) && oDeckBuilder.open) {
+if (keyboard_check_pressed(vk_escape) && !modalOnTop) {
+    if (instance_exists(oSettingsMenu)) {
+        // Esc обрабатывает само меню настроек
+    } else if (instance_exists(oDeckBuilder) && oDeckBuilder.open) {
         oDeckBuilder.closeBuilder()
     } else if (instance_exists(oShop) && oShop.open) {
         oShop.closeShop()
     } else if (instance_exists(oPauseMenu)) {
-        with (oPauseMenu) close()
+        // menuCooldown > 0 - только что вернулись из настроек
+        with (oPauseMenu) {
+            if (visible && menuCooldown <= 0) { close() }
+        }
     } else if (!global.uiModal) {
         instance_create_layer(0, 0, "Instances", oPauseMenu)
     }
 }
 
 // Открыть/закрыть декбилдер 
-if (keyboard_check_pressed(vk_tab) && instance_exists(oDeckBuilder)) {
+if (keyboard_check_pressed(vk_tab) && !modalOnTop && instance_exists(oDeckBuilder)) {
     if (oDeckBuilder.open) {
         oDeckBuilder.closeBuilder()
     } else if (!global.uiModal) { // не открываем поверх паузы/диалога
@@ -71,7 +79,7 @@ if (keyboard_check_pressed(vk_tab) && instance_exists(oDeckBuilder)) {
 //    show_debug_message("dialog finished")
 //})
 }
-if (keyboard_check_pressed(ord("I")) && instance_exists(oShop) && oShop.open) {
+if (keyboard_check_pressed(ord("I")) && !modalOnTop && instance_exists(oShop) && oShop.open) {
     oShop.closeShop()
 }
 

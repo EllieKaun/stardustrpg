@@ -16,12 +16,14 @@ if (keyboard_check_pressed(vk_escape)) {
         with(oMainMenu) { 
             visible = true
             menuCooldown = 2
+            if (variable_instance_exists(id, "rebuildMenu")) { rebuildMenu() } // язык могли сменить
         }
     }
     if (instance_exists(oPauseMenu)) {
         with(oPauseMenu) { 
             visible = true
             menuCooldown = 2 
+            if (variable_instance_exists(id, "rebuildMenu")) { rebuildMenu() }
         }
     }
     instance_destroy()

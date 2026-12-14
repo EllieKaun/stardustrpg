@@ -87,6 +87,13 @@ function applyEnemyStatBonus(enemy, points, weights = undefined) {
     enemy.intelligence += points * w.intelligence
     enemy.hp += points * w.hp
     enemy.maxHp += points * w.maxHp
+    roundEnemyHp(enemy)
+}
+
+// Урон целый, поэтому и здоровье держим целым, иначе враг остаётся с долей хп
+function roundEnemyHp(enemy) {
+    enemy.hp = max(1, round(enemy.hp))
+    enemy.maxHp = max(1, round(enemy.maxHp))
 }
 
 // Умножить статы врага на множитель этапа
@@ -96,6 +103,7 @@ function applyEnemyStatScale(enemy, mult) {
         var stat = stats[i]
         variable_instance_set(enemy, stat, variable_instance_get(enemy, stat) * mult[$ stat])
     }
+    roundEnemyHp(enemy)
 }
 
 // Раннер анимация и действий после их проигрывания

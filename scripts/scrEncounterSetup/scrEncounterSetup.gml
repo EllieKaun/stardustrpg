@@ -144,6 +144,7 @@ function applyEnemyAffix(enemy, affix) {
         var stat = stats[i]
         variable_instance_set(enemy, stat, variable_instance_get(enemy, stat) * mult[$ stat])
     }
+    roundEnemyHp(enemy)
     if (affix.mark != undefined) { variable_instance_set(enemy, affix.mark, true) }
     if (affix.chanceField != undefined) { variable_instance_set(enemy, affix.chanceField, affix.effectChance) }
 

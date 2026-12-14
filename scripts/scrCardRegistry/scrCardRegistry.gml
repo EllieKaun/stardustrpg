@@ -229,6 +229,11 @@ function cardCanVaryRarity(cardIdentifier) {
     return cardExists(cardIdentifier) ? global.cardRegistry[$ cardIdentifier].canVaryRarity : false
 }
 
+// Можно ли поднять редкость карты ещё на ступень
+function cardRefCanUpgrade(ref) {
+    return cardCanVaryRarity(ref.id) && ref.rarity < CardsRarity.Epic
+}
+
 // Вытащить информацию из какого набора карта
 function cardSetById(cardId) {
     if (!cardExists(cardId)) { return CardSet.Base }

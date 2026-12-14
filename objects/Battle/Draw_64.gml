@@ -29,19 +29,20 @@ if (currentState != undefined) {
 }
 
 // Рисуем карты.
-var opponentTurn = (selectedCharacter != noone
+var hasSelected = instance_exists(selectedCharacter) // марионетка могла погибнуть и раствориться
+var opponentTurn = (hasSelected
     && (selectedCharacter.isEnemy || selectedCharacter.isPuppet))
 var battleLost = (battleState == BattleStates.GameOver)
 if (!battleLost && (opponentTurn || battleState == BattleStates.EnemysTurn || battleState == BattleStates.PuppetTurn || battleState == BattleStates.StunnedTurn)) {
     draw_set_color(c_white)
     draw_set_halign(fa_center)
     draw_set_valign(fa_middle)
-    var waitLabel = (battleState == BattleStates.StunnedTurn) ? unitDisplayName(selectedCharacter.name) + loc("battle.stunnedSuffix") : loc("battle.waiting")
+    var waitLabel = (hasSelected && battleState == BattleStates.StunnedTurn) ? unitDisplayName(selectedCharacter.name) + loc("battle.stunnedSuffix") : loc("battle.waiting")
     drawUiText(cardDeskStartX + cardDeskWidth / 2, cardDeskStartY + cardDeskHeight / 2, waitLabel, cardDeskHeight * 0.18)
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)
 } else if (!battleLost) {
-    if (selectedCharacter != noone) {
+    if (hasSelected) {
         var hand = selectedCharacter.getCardsInHand()
         var handSize = min(array_length(hand), maxCardsOnDeskNumber)
         var topIngredient = ingredientPeek(selectedCharacter) // выбор карт, которым подходит ингредиент
@@ -62,6 +63,7 @@ if (!battleLost && (opponentTurn || battleState == BattleStates.EnemysTurn || ba
         var handTop = infinity
         var handRight = -infinity
         var handBottom = -infinity
+        var ingredientMarks = [] // рисуем после всех карт, чтобы соседние карты не закрывали значки
 
         // Рисуем карты в две фазы, невыбранные, затем выбранная, чтобы поверх рисовать выбранную
         for (var pass = 0; pass < 2; pass++) {
@@ -85,17 +87,15 @@ if (!battleLost && (opponentTurn || battleState == BattleStates.EnemysTurn || ba
                     angle = 0
                 }
 
+                card.bonusTurns = ingredientBonusTurns(topIngredient, card) // длительность на карте с учётом листа
                 drawCardFace(card, cardCenterX, cardCenterY, drawCardW, drawCardH, angle, scale, 1, isSelected)
 
-                // Верхний ингредиент подходит этой карте — значок над картой
-                if (topIngredient != undefined && ingredientFitsCard(topIngredient, card)) {
-                    var fitIcon = ingredientIcon(topIngredient)
-                    if (fitIcon != noone) {
-                        var fitSize = drawCardW * scale * 0.3
-                        var fitPoint = cardLocalToScreen(cardCenterX, cardCenterY, 0, -drawCardH * scale * 0.5, angle)
-                        draw_sprite_stretched(fitIcon, 0, fitPoint.x - fitSize * 0.5, fitPoint.y - fitSize * 0.5, fitSize, fitSize)
-                    }
-                }
+                array_push(ingredientMarks, {
+                    ingredients: ingredientsForCard(selectedCharacter, card),
+                    x: cardCenterX, y: cardCenterY,
+                    w: drawCardW * scale, h: drawCardH * scale,
+                    angle: angle
+                })
 
                 // хит-бокс карты для мыши (координаты окна, с учётом наклона)
                 array_push(cardHitRects, {
@@ -116,6 +116,10 @@ if (!battleLost && (opponentTurn || battleState == BattleStates.EnemysTurn || ba
                     draw_sprite_ext(sPointer, 0, cardCenterX - selectedCardWidth / 2, cardCenterY, scaleToGui, scaleToGui, 0, c_white, 1)
                 }
             }
+        }
+        for (var markIndex = 0; markIndex < array_length(ingredientMarks); markIndex++) {
+            var mark = ingredientMarks[markIndex]
+            drawCardIngredients(mark.ingredients, mark.x, mark.y, mark.w, mark.h, mark.angle)
         }
         if (handRight > handLeft) {
             tutorialCardsRect = { x: handLeft, y: handTop, w: handRight - handLeft, h: handBottom - handTop }

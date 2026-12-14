@@ -31,6 +31,7 @@ function playerDataInit() {
         global.playerData.wins = 0
     }
     questMigrateSaveData()
+    decksDropUnknownCards()
 }
 
 // Начать новую игру: свежие данные, стартовые карты, флаг новой игры

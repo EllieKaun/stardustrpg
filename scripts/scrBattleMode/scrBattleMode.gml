@@ -10,6 +10,7 @@ function BattleMode() constructor {
         return units
     }
     static enemyStatMult = function() { return stageEnemyMult() }
+    static onProgress = function() {} // после каждого сыгранного действия
     static onWin = function() { returnToOverworld() }
     static onLose = function() { returnToOverworld() }
 }

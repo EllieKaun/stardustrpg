@@ -45,7 +45,7 @@ function createMagicalDamageMultipleTargetCard(rarity = CardsRarity.Default) {
         rarity,
         targetType,
         StarriorStates.Cast,
-        1,
+        groupAttackEnergy(),
         [ DamageEffect(DamageTypes.Magical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), StarEnergy, StarMagic) ],
         mgcCard,
         starsGroup,
@@ -86,7 +86,7 @@ function createMagicalDamageStunChanseMultipleTargetsCard(rarity = CardsRarity.D
         rarity,
         targetType,
         StarriorStates.Cast,
-        1,
+        groupAttackEnergy(),
         [
             DamageEffect(DamageTypes.Magical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), lightningStrike, LightningMagic),
             ShockEffect(1, 0.1)
@@ -130,7 +130,7 @@ function createMagicalDamageBurnChanseMultipleTargetCard(rarity = CardsRarity.De
         rarity,
         targetType,
         StarriorStates.Cast,
-        1,
+        groupAttackEnergy(),
         [
             DamageEffect(DamageTypes.Magical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), flameStrike, FireMagic),
             Burn(2, 1, 0.1)
@@ -173,7 +173,7 @@ function createMagicalDamageFreezingChanceMultipleTargetCard(rarity = CardsRarit
         rarity,
         targetType,
         StarriorStates.Cast,
-        1,
+        groupAttackEnergy(),
         [
             DamageEffect(DamageTypes.Magical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), iceStrike, IceMagic),
             FreezeEffect(1, 0.1)
