@@ -104,7 +104,7 @@
 #macro ARCADE_START_SLOTS 5
 #macro ARCADE_ENERGY_PER_TURN 2
 #macro ARCADE_GROUP_ATTACK_ENERGY 2 // энергия за атаку по группе
-#macro ARCADE_POSTBATTLE_RESTORE 0.20
+#macro ARCADE_POSTBATTLE_RESTORE 0.20 // доля HP после боя; мана восстанавливается полностью
 #macro ARCADE_ENEMY_CARDS 6
 #macro ARCADE_ENEMY_MULT_MAX 5 // множитель статов врагов в последнем бою
 #macro ARCADE_ENEMY_IGNITE_MULT 1.4 // доп. множитель статов за каждый пройденный ignite-порог (апгрейд колоды)

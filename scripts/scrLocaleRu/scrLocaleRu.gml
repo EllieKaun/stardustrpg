@@ -64,7 +64,7 @@ function locDefineRu() {
     translations[$ "arcade.tile.aura"] = "маг. защита"
     translations[$ "arcade.tile.maxHp"] = "здоровье"
     translations[$ "arcade.tile.maxMana"] = "мана"
-    translations[$ "arcade.tile.fullRestore"] = "восстановить hp mp"
+    translations[$ "arcade.tile.fullRestore"] = "восстановить hp"
     translations[$ "arcade.tile.extraSlot"] = "доп. слот колоды"
     translations[$ "arcade.tile.revive"] = "авто-\nвоскрешение"
     translations[$ "arcade.tile.raiseRarity"] = "улучшение карты"

@@ -38,6 +38,7 @@ weaknesses = []
 strengths = []
 effectNotifications = []
 reviveCharges = 0 // запас авто-воскрешений
+spriteActionRevive = ressurection
 hitFlash = 0 // сила белой вспышки при ударе, 1 -> 0
 hitFlashUniform = shader_get_uniform(shHitFlash, "u_flash")
 ingredients = [] // ингредиенты
@@ -72,12 +73,13 @@ actionCallback = undefined
 
 function actionSprite(state) {
     switch (state) {
-        case StarriorStates.Attack:   return spriteActionAttack
-        case StarriorStates.Cast:     return spriteActionCast
-        case StarriorStates.Spell:    return spriteActionSpell
-        case StarriorStates.Spawn:    return spriteActionSpawn
-        case StarriorStates.Dance:    return spriteActionDance
+        case StarriorStates.Attack: return spriteActionAttack
+        case StarriorStates.Cast: return spriteActionCast
+        case StarriorStates.Spell: return spriteActionSpell
+        case StarriorStates.Spawn: return spriteActionSpawn
+        case StarriorStates.Dance: return spriteActionDance
         case StarriorStates.KnockOut: return spriteActionKO
+        case StarriorStates.Revive: return spriteActionRevive
     }
     return spriteActionIdle
 }
@@ -153,7 +155,8 @@ function applyDamage(value, big = false) {
         reviveCharges -= 1
         hp = round(maxHp * REVIVE_HP_SHARE)
         array_resize(effects, 0) // удаление статусов при смерти
-        showTriggeredEffect(ResurrectionEffect(ressurection)) // воскрешение
+        changeActionState(StarriorStates.Revive, undefined)
+        playSfx(HealMagic, 1, false)
     }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)

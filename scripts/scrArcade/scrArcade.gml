@@ -336,7 +336,7 @@ function arcadeOnBattleWon() {
     var h = arcade.hero
     h.reviveCharges = hero.reviveCharges
     h.hp = min(hero.maxHp, hero.hp + round(hero.maxHp * ARCADE_POSTBATTLE_RESTORE))
-    h.mana = min(hero.maxMana, hero.mana + round(hero.maxMana * ARCADE_POSTBATTLE_RESTORE))
+    h.mana = hero.maxMana // мана после каждого боя восстанавливается полностью
 
     if (arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
         h.hp = hero.maxHp
