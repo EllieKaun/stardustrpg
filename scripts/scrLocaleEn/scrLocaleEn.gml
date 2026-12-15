@@ -460,7 +460,7 @@ function locDefineEn() {
     translations[$ "card.desc.summonHealPuppet"] = "create a weak puppet"
     translations[$ "card.desc.summonBuffPuppet"] = "create a weak puppet"
     translations[$ "card.desc.bossClone"] = "clones itself into all empty slots"
-    translations[$ "card.desc.forestSupplyBag"] = "gather ingredients (spends all energy)"
+    translations[$ "card.desc.forestSupplyBag"] = "gather ingredients"
     translations[$ "card.desc.forestGather"] = "discard a random card and gather ingredients"
     translations[$ "card.desc.forestProvoke"] = "draws enemy attacks ({turns}); +1 ingredient each turn"
     translations[$ "card.desc.emptyFlask.empty"] = "deals minor physical damage to an enemy"

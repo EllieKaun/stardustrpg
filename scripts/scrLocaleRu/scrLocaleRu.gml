@@ -439,7 +439,7 @@ function locDefineRu() {
     translations[$ "card.desc.summonHealPuppet"] = "создаёт марионетку-лекаря"
     translations[$ "card.desc.summonBuffPuppet"] = "создаёт усиливающую марионетку"
     translations[$ "card.desc.bossClone"] = "клонирует себя во все пустые слоты"
-    translations[$ "card.desc.forestSupplyBag"] = "собрать ингредиенты (тратит всю энергию)"
+    translations[$ "card.desc.forestSupplyBag"] = "собрать ингредиенты"
     translations[$ "card.desc.forestGather"] = "сбросить случайную карту и собрать ингредиенты"
     translations[$ "card.desc.forestProvoke"] = "притягивает атаки врагов ({turns}); +1 ингредиент за ход"
     translations[$ "card.desc.emptyFlask.empty"] = "наносит небольшой физический урон врагу"
