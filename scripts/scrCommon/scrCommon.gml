@@ -90,7 +90,6 @@ function applyEnemyStatBonus(enemy, points, weights = undefined) {
     roundEnemyHp(enemy)
 }
 
-// Урон целый, поэтому и здоровье держим целым, иначе враг остаётся с долей хп
 function roundEnemyHp(enemy) {
     enemy.hp = max(1, round(enemy.hp))
     enemy.maxHp = max(1, round(enemy.maxHp))

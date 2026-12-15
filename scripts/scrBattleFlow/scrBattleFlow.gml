@@ -50,7 +50,6 @@ function startTurnFor(character) {
     for (var i = 0; i < array_length(effects); i++) effects[i].justApplied = false
     updateDefensiveEffects(character)
 
-    // для другой стороны этот ход - ход противника
     for (var unitIndex = 0; unitIndex < array_length(playOrder); unitIndex++) {
         var unit = playOrder[unitIndex]
         if (unit.isEnemy == character.isEnemy) { continue }
@@ -172,7 +171,7 @@ function selectNextCharacter() {
             selectedCharacterNumber = currentIndex
             selectedCharacter = candidate
             selectedCharacter.isActive = true
-            // сброс энергии на новый ход + энергия, подаренная союзником
+            // сброс энергии на новый ход + энергия от союзника
             selectedCharacter.energy = selectedCharacter.maxEnergy + selectedCharacter.nextTurnEnergy
             selectedCharacter.nextTurnEnergy = 0
             cards = selectedCharacter.getCardsInHand()

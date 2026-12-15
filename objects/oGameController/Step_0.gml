@@ -42,7 +42,7 @@ if (keyboard_check_pressed(vk_f11)) {
     setDisplayMode(!global.displayFullscreen)
 }
 
-// Поверх колоды или магазина открыто окно, сначала закрывают его
+// на esc закрывать верхнее окно
 var modalOnTop = modalHoldsInput()
 
 // Esc - закрыть открытое окно (декбилдер/магазин), иначе переключатель паузы
@@ -54,7 +54,6 @@ if (keyboard_check_pressed(vk_escape) && !modalOnTop) {
     } else if (instance_exists(oShop) && oShop.open) {
         oShop.closeShop()
     } else if (instance_exists(oPauseMenu)) {
-        // menuCooldown > 0 - только что вернулись из настроек
         with (oPauseMenu) {
             if (visible && menuCooldown <= 0) { close() }
         }

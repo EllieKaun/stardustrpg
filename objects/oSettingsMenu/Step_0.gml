@@ -16,7 +16,7 @@ if (keyboard_check_pressed(vk_escape)) {
         with(oMainMenu) { 
             visible = true
             menuCooldown = 2
-            if (variable_instance_exists(id, "rebuildMenu")) { rebuildMenu() } // язык могли сменить
+            if (variable_instance_exists(id, "rebuildMenu")) { rebuildMenu() }
         }
     }
     if (instance_exists(oPauseMenu)) {

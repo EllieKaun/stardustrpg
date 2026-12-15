@@ -5,8 +5,8 @@ kind = worldEnemyKind(object_index)
 igniteSprite = worldIgniteSprite(kind)
 normalSprite = sprite_index
 normalMask = mask_index
-wasNight = false // обновляется в Step, чтобы поймать наступление утра
-vanishing = false // ignite-враг растворяется с рассветом
+wasNight = false // чтобы поймать наступление утра
+vanishing = false // ignite-враг исчезает утром
 
 becomeIgnited = function() {
     isIgnited = true
@@ -16,8 +16,7 @@ becomeIgnited = function() {
     }
 }
 
-// Наступило утро: заспавненный ignite-враг исчезает,
-// а расставленный в комнате вручную заново не появится, поэтому становится обычным
+// действие на утроы
 endIgniteAtDawn = function() {
     if (spawnedDynamically) {
         vanishing = true

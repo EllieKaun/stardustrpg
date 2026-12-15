@@ -208,7 +208,7 @@ function deckSlotLimitFor(character) {
     return min(DECK_CAPACITY, deckSlotLimit() + deckDefaultUnlocked(character) - DECK_DEFAULT_UNLOCKED)
 }
 
-// Убрать из дек карты, которых больше нет в игре (старые сохранения). Коллекцию не трогаем
+// Убрать из дек карты, которых больше нет в игре
 function decksDropUnknownCards() {
     if (!variable_global_exists("cardRegistry")) { return }
     var decks = global.playerData.decks

@@ -316,7 +316,7 @@ function arcadeEnemyCreators(index) {
     return wrapped
 }
 
-// Здоровье сохраняется по ходу боя, чтобы выход из игры не отменял полученный урон и поражение
+// Здоровье сохраняется в боях
 function arcadeOnBattleProgress() {
     var arcade = arcadeData().arcade
     var hero = Battle.heroes[0]
@@ -453,14 +453,13 @@ function arcadeDeckValid() {
 function arcadeAfterReward() {
     arcadeData().arcade.rewardPending = false
     playerDataSave()
-    // награду могли выбирать уже в комнате Survival, после перезахода в игру
     if (instance_exists(oArcade)) { oArcade.resumeArcade() }
     else { returnToOverworld() }
 }
 
 // Карты, доступные в забеге
 function arcadeCardIds() {
-    var excluded = [global.CardId.resurrection] // герой один, поднимать некого
+    var excluded = [global.CardId.resurrection] // исключения из наград по ид 
     var ids = []
     var allIds = allCardIds()
     for (var cardIndex = 0; cardIndex < array_length(allIds); cardIndex++) {
@@ -526,7 +525,7 @@ function arcadeCommonReward(kind) {
     }
 }
 
-// Какие ценные награды сейчас имеют смысл: 0 - слот, 1 - воскрешение, 2 - улучшение карты
+// доступные хай реварды: 0 - слот, 1 - воскрешение, 2 - улучшение карты
 function arcadeHighRewardKinds() {
     var canAddSlot = deckOf(arcadeData().arcade.character).unlocked < DECK_CAPACITY
     return canAddSlot ? [0, 1, 2] : [1, 2]
@@ -562,7 +561,7 @@ function arcadeOpenUpgradeChoice() {
         arcadeAfterReward()
         return
     }
-    modalOpen(modalCardUpgrade(loc("arcade.upgradeTitle"), character, method({ character: character }, function(slot) {
+    modalOpen(modalCardUpgrade(character, method({ character: character }, function(slot) {
         arcadeRaiseCardRarity(character, slot)
         arcadeAfterReward()
     })))

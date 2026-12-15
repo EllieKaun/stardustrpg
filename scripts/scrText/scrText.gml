@@ -110,7 +110,7 @@ function wrapTextToWidth(text, maxW) {
     return wrappedText
 }
 
-// Во сколько раз текст должен стать крупнее, чтобы ради этого взять дробный масштаб вместо чёткого размера
+// Во сколько раз текст должен стать крупнее, чтобы ради этого взять дробный масштаб
 #macro TEXT_FIT_SCALED_GAIN 1.25
 #macro TEXT_FIT_SCALE_STEPS 7
 
@@ -137,9 +137,7 @@ function fitTextScaled(text, areaW, areaH) {
     }
 }
 
-// Подбор шрифта под область: самый крупный размер лесенки, который влезает без масштаба.
-// Размеры лесенки отличаются вдвое (16 -> 32), поэтому с allowScaled следующий размер ужимается под область,
-// если так текст заметно крупнее. Рисовать такой текст нужно со сглаживанием (texfilter)
+// Подбор шрифта под область
 function fitWrappedText(text, areaW, areaH, maxLineH = 1000000, allowScaled = false) {
     if (!variable_global_exists("uiFontLadder")) { uiFontInit() }
     var ladder = global.uiFontLadder
@@ -175,8 +173,7 @@ function drawUiText(textX, textY, text, targetHeight, maxWidth = 1000000) {
     return textScale
 }
 
-// Цифры и заглавные буквы стоят в строке шрифта выше середины (снизу место под хвосты букв).
-// На сколько опустить текст с fa_middle, чтобы он встал ровно по центру. Шрифт должен быть уже выбран
+// Цифры и заглавные буквы стоят в строке шрифта выше середины
 #macro TEXT_INK_SHIFT (3 / 32)
 function textInkShift(textScale) {
     return string_height("0") * textScale * TEXT_INK_SHIFT

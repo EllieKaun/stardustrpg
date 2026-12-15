@@ -728,7 +728,7 @@ function characterDeckTab(character) {
     }
 }
 
-// Панель деки героя: общий вид для декбилдера и выбора улучшения
+// Панель деки героя
 function createDeckPanel(overrides = {}) {
     var config = {
         x: 0, y: 0, w: 0, h: 0,
@@ -745,7 +745,7 @@ function createDeckPanel(overrides = {}) {
     return new Panel(modalMerge(config, overrides))
 }
 
-// Высота вкладок: 44 px арта при окне шириной 1366, дальше скейлится пропорционально окну
+// Высота вкладок
 function deckPanelTabHeight() {
     return 44 * (display_get_gui_width() / 1366)
 }
@@ -775,7 +775,7 @@ function drawSlotNewMarker(card, rect) {
     var scaleX = rect.sw / sprite_get_width(card.cardBaseSpr)
     var scaleY = rect.sh / sprite_get_height(card.cardBaseSpr)
     var tokenLeft = sprite_get_bbox_left(token) - sprite_get_xoffset(token)
-    var tokenBottom = sprite_get_bbox_bottom(token) + 1 - sprite_get_yoffset(token) - CARD_COST_TOKEN_RAISE_PX
+    var tokenBottom = sprite_get_bbox_bottom(token) + 1 - sprite_get_yoffset(token)
     var labelX = rect.sx + rect.sw / 2 + (tokenLeft + 4) * scaleX
     var labelY = rect.sy + rect.sh / 2 + (tokenBottom + 2) * scaleY
     var prevFont = draw_get_font()

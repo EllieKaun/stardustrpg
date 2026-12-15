@@ -57,8 +57,7 @@ function modalIsOpen(tag = undefined) {
     return oModal.hasWindow(tag)
 }
 
-// Окно открыто или только что закрыто и ещё не вернуло global.uiModal.
-// Пока это так, нельзя закрывать то, что лежит под окном: после закрытия окна ввод останется заблокирован
+// Окно открыто или только что закрыто и ещё не вернуло global.uiModal
 function modalHoldsInput() {
     if (!instance_exists(oModal)) { return false }
     return array_length(oModal.windows) > 0 || oModal.releasePending

@@ -90,7 +90,6 @@ function createPhysicalDamageBleedingChanseSingleTargetCard(rarity = CardsRarity
         StarriorStates.Attack,
         1,
         [
-            // звук удара выключен: вместо него звучит порез из Bleeding
             DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), slice, noone),
             Bleeding(2, 1, 0.1)
         ],
@@ -113,7 +112,6 @@ function createPhysicalDamageBleedingChanseMultipleTargetCard(rarity = CardsRari
         StarriorStates.Attack,
         groupAttackEnergy(),
         [
-            // звук удара выключен: вместо него звучит порез из Bleeding
             DamageEffect(DamageTypes.Physical, getDamageMultiplierOnRarityAndTarget(rarity, targetType), slice, noone),
             Bleeding(2, 1, 0.1)
         ],

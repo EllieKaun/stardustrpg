@@ -49,7 +49,7 @@ function initEffectRegistry() {
 
     // Лечение: мгновенное и по времени
     variable_struct_set(effectsRepository, "Heal", {
-        icon: OverhealthIcon, // видна, пока действует лечение со временем
+        icon: OverhealthIcon,
         onInstant: function(effect, caster, targets) { 
             executeHealing(effect, caster, targets) 
         },
@@ -99,7 +99,6 @@ function initEffectRegistry() {
     // OnActions
     variable_struct_set(effectsRepository, "AddEnergy", {
         onPlay: function(effect, caster, targets) {
-            // у того, кто сейчас не ходит, энергия сбросится в начале хода, поэтому копим её отдельно
             if (targets == Battle.selectedCharacter) { targets.energy += effect.value }
             else { targets.nextTurnEnergy += effect.value }
         },
@@ -511,7 +510,7 @@ function WeakeningEffect(duration, chance, timing) {
 function BombEffect(damageType, value, chance, sprite = bombEffect, sound = noone) {
     var effect = { type: EffectTypes.Damage, damageType: damageType, value: value,
               chance: chance, statusName: StatusNames.Bomb, timing: Timing.Instant, sound: sound,
-              showOnTrigger: true } // взрыв виден, только когда бомба действительно сработала
+              showOnTrigger: true }
     if (sprite != noone) { effect.sprite = sprite }
     return effect
 }

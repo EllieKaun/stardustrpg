@@ -12,7 +12,7 @@ if (vanishing) {
     exit // исчезающий враг не ходит и не начинает бой
 }
 
-// Ночь закончилась (сама или у костра)
+// наступило утро
 if (!triggered) {
     var nightNow = isNight()
     if (wasNight && !nightNow && isIgnited) { endIgniteAtDawn() }

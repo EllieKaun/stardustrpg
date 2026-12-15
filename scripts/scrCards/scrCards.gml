@@ -169,7 +169,7 @@ function cardIsResurrection(card) {
     return false
 }
 
-// Энергия за атаку по группе. Вне аркады у героев 1 энергия за ход, поэтому там цена обычная
+// Энергия за атаку по группе
 function groupAttackEnergy() {
     return arcadeIsActive() ? ARCADE_GROUP_ATTACK_ENERGY : 1
 }
@@ -227,7 +227,6 @@ function applyCost(caster, card) {
 // 1) каст-анимация (эффекты срабатывают по её концу)
 // 2) применение эффектов
 // 3) проверки после розыгрыша
-// Урон (в том числе статусы вроде кровотечения) проигрывается один раз, остальное висит по времени
 function effectDismissMode(effect) {
     return (variable_struct_exists(effect, "type") && effect.type == EffectTypes.Damage)
         ? EffectVisualizerType.AnimationEnd : EffectVisualizerType.TimeBased

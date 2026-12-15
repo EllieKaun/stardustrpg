@@ -1,57 +1,6 @@
-function prettifyCardName(rawName) {
-    rawName = string(rawName)
-    var nameLength = string_length(rawName)
-    if (nameLength > 4 && string_copy(rawName, nameLength - 3, 4) == "Card") {
-        rawName = string_copy(rawName, 1, nameLength - 4)
-        nameLength -= 4
-    }
-    var prettyName = ""
-    for (var index = 1; index <= nameLength; index++) {
-        var currentChar = string_char_at(rawName, index)
-        if (index > 1) {
-            var previousChar     = string_char_at(rawName, index - 1)
-            var chUpper  = (currentChar != string_lower(currentChar)) // uppercase letter
-            var prevLow  = (previousChar != string_upper(previousChar)) // lowercase letter
-            if (chUpper && prevLow) { prettyName += " " }
-        }
-        prettyName += currentChar
-    }
-    return prettyName
-}
+// Все координаты ниже в пикселях спрайта cardBaseSpr
 
-// Card's headline numbers for the compact on-card display.
-// { kind:"dmg"|"heal"|"none", minNum, maxNum, effectName, costType, costValue }
-function cardDisplayStats(card) {
-    var stats = {
-        kind: "none", minNum: 1, maxNum: 0, effectName: "",
-        costType: card.costType(), costValue: card.costValue()
-    }
-    var isAll = (card.target == TargetTypes.AllEnemies || card.target == TargetTypes.AllAllies)
-
-    for (var index = 0; index < array_length(card.effects); index++) {
-        var effect = card.effects[index]
-        if (effect.type == EffectTypes.Damage || effect.type == EffectTypes.Heal) {
-            stats.kind = (effect.type == EffectTypes.Damage) ? "dmg" : "heal"
-            switch (card.rarity) {
-                case CardsRarity.Default: stats.maxNum = isAll ? 2 : 4;  break
-                case CardsRarity.Unusual: stats.maxNum = isAll ? 4 : 6;  break
-                case CardsRarity.Rare: stats.maxNum = isAll ? 6 : 8;  break
-                case CardsRarity.Epic: stats.maxNum = isAll ? 8 : 12; break
-            }
-            return stats
-        }
-    }
-    for (var index = 0; index < array_length(card.effects); index++) {
-        var effect = card.effects[index]
-        if (effect.type != EffectTypes.Damage && effect.type != EffectTypes.Heal) {
-            stats.effectName = effectTypeToString(effect.type)
-            break
-        }
-    }
-    return stats
-}
-
-//// Детальное описание карты
+//// Прямоугольник описания на лице карты
 #macro CARD_DESC_X1 28
 #macro CARD_DESC_Y1 138
 #macro CARD_DESC_X2 124
@@ -59,16 +8,14 @@ function cardDisplayStats(card) {
 
 
 //// Лицо карты с текстом
+// Шаг округления высоты карты
 #macro CARD_FACE_BUCKET_PX 6
-// На сколько пикселей арта приподнять токен стоимости энергии 
-#macro CARD_COST_TOKEN_RAISE_PX 0
-// Середина звезды (мана) и сердца (хп) относительно центра карты, в пикселях арта
+// Середина звезды (мана) и сердца (хп) относительно центра карты
 #macro CARD_COST_MP_X 39
 #macro CARD_COST_MP_Y -75
 #macro CARD_COST_HP_X 41
 #macro CARD_COST_HP_Y -78
 
-// faceW,faceH — фактический размер границы карт
 function cardFaceLayout(card, faceW, faceH) {
     locEnsure()
     if (!variable_global_exists("cardFaceLayouts")) { global.cardFaceLayouts = {} }
@@ -80,6 +27,7 @@ function cardFaceLayout(card, faceW, faceH) {
     var baseW = sprite_get_width(card.cardBaseSpr)
     var baseH = sprite_get_height(card.cardBaseSpr)
     var bucketW = (faceH != 0) ? faceW * bucketH / faceH : faceW
+    // прямоугольник описания
     var areaW = (CARD_DESC_X2 - CARD_DESC_X1) / baseW * bucketW
     var areaH = (CARD_DESC_Y2 - CARD_DESC_Y1) / baseH * bucketH
 
@@ -104,19 +52,14 @@ function cardFaceLayout(card, faceW, faceH) {
 function drawCardFace(card, centerX, centerY, cardWidth, cardHeight, angle, scale = 1, alpha = 1, isSelected = false, tint = c_white) {
     var baseW = sprite_get_width(card.cardBaseSpr)
     var baseH = sprite_get_height(card.cardBaseSpr)
+    // сколько пикселей экрана приходится на один пиксель cardBaseSpr
     var spriteScaleX = (cardWidth / baseW) * scale
     var spriteScaleY = (cardHeight / baseH) * scale
-    draw_sprite_ext(card.cardBaseSpr, 0, centerX, centerY, spriteScaleX, spriteScaleY, angle, tint, alpha)
-    draw_sprite_ext(cardSetBackground(card), 0, centerX, centerY, spriteScaleX, spriteScaleY, angle, tint, alpha)
-    draw_sprite_ext(card.cardIllustrationSpr, 0, centerX, centerY, spriteScaleX, spriteScaleY, angle, tint, alpha)
-    draw_sprite_ext(card.cardBorderSpr, 0, centerX, centerY, spriteScaleX, spriteScaleY, angle, tint, alpha)
-    draw_sprite_ext(card.cardTokenSpr, 0, centerX, centerY, spriteScaleX, spriteScaleY, angle, tint, alpha)
-    // Токен стоимости энергии
-    if (card.energy > 0) {
-        var costToken = (card.energy >= 2) ? sprCostTwoEnergy : sprCostEnergy
-        var tokenRaise = CARD_COST_TOKEN_RAISE_PX * spriteScaleY
-        var tokenPoint = cardLocalToScreen(centerX, centerY, 0, -tokenRaise, angle)
-        draw_sprite_ext(costToken, 0, tokenPoint.x, tokenPoint.y, spriteScaleX, spriteScaleY, angle, tint, alpha)
+
+    var layers = [card.cardBaseSpr, cardSetBackground(card), card.cardIllustrationSpr, card.cardBorderSpr, card.cardTokenSpr]
+    if (card.energy > 0) { array_push(layers, (card.energy >= 2) ? sprCostTwoEnergy : sprCostEnergy) }
+    for (var layerIndex = 0; layerIndex < array_length(layers); layerIndex++) {
+        draw_sprite_ext(layers[layerIndex], 0, centerX, centerY, spriteScaleX, spriteScaleY, angle, tint, alpha)
     }
     
     // Настройка текста
@@ -134,8 +77,8 @@ function drawCardFace(card, centerX, centerY, cardWidth, cardHeight, angle, scal
     // описание
     if (layout.descText != "") {
         draw_set_font(layout.descFont)
-        var descLocalX = cardWidth * scale * ((CARD_DESC_X1 + CARD_DESC_X2) * 0.5 / baseW - 0.5)
-        var descLocalY = cardHeight * scale * ((CARD_DESC_Y1 + CARD_DESC_Y2) * 0.5 / baseH - 0.5)
+        var descLocalX = ((CARD_DESC_X1 + CARD_DESC_X2) * 0.5 - baseW * 0.5) * spriteScaleX
+        var descLocalY = ((CARD_DESC_Y1 + CARD_DESC_Y2) * 0.5 - baseH * 0.5) * spriteScaleY
         var descPoint = cardLocalToScreen(centerX, centerY, descLocalX, descLocalY, angle)
         drawTextBold(descPoint.x, descPoint.y, layout.descText, layout.descScale * scale, angle, c_black, alpha)
     }
@@ -159,8 +102,6 @@ function drawCardFace(card, centerX, centerY, cardWidth, cardHeight, angle, scal
     }
 }
 
-// Map a card-local point (localX right, localY down; origin = card centre) to
-// screen space for a card drawn with draw_sprite_ext(angle).
 function cardLocalToScreen(centerX, centerY, localX, localY, angle) {
     return {
         x: centerX + localX * dcos(angle) + localY * dsin(angle),
@@ -168,9 +109,6 @@ function cardLocalToScreen(centerX, centerY, localX, localY, angle) {
     }
 }
 
-
-// Draw short text at a card-local point with a clean one-pixel drop
-// shadow, rotated to the card angle. Uses the current font & given scale.
 function drawCardStatText(centerX, centerY, localX, localY, angle, text, color, scale) {
     if (text == "") { return }
     var shadowOffset = max(1, scale)
@@ -178,4 +116,10 @@ function drawCardStatText(centerX, centerY, localX, localY, angle, text, color, 
     var shadowPoint = cardLocalToScreen(centerX, centerY, localX + shadowOffset, localY + shadowOffset, angle)
     draw_text_transformed_colour(shadowPoint.x, shadowPoint.y, text, scale, scale, angle, c_black, c_black, c_black, c_black, 0.6)
     drawTextBold(mainPoint.x, mainPoint.y, text, scale, angle, color, 1)
+}
+
+function rotatedRectHalfExtents(w, h, angle) {
+    var cosA = abs(dcos(angle))
+    var sinA = abs(dsin(angle))
+    return { halfW: (w * cosA + h * sinA) * 0.5, halfH: (w * sinA + h * cosA) * 0.5 }
 }

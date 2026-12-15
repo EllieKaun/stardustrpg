@@ -60,7 +60,7 @@ function ingredientFitsCard(ingredient, card) {
 }
 
 
-// Ингредиенты, которые потратит карта, если сыграть её сейчас: колба берёт все, обычная карта - последний подходящий
+// Ингредиенты, которые потратит карта, если сыграть её
 function ingredientsForCard(character, card) {
     if (card.isFlask) { return character.ingredients }
     var topIngredient = ingredientPeek(character)
@@ -88,7 +88,7 @@ function drawCardIngredients(cardIngredients, centerX, centerY, cardW, cardH, an
         var point = cardLocalToScreen(centerX, centerY, localX, localY, angle)
         var iconX = round(point.x - iconSize * 0.5)
         var iconY = round(point.y - iconSize * 0.5)
-        // обводка силуэта, чтобы значок читался на любом фоне
+        // обводка силуэта
         gpu_set_fog(true, c_black, 0, 0)
         draw_sprite_stretched(icon, 0, iconX - outline, iconY, iconSize, iconSize)
         draw_sprite_stretched(icon, 0, iconX + outline, iconY, iconSize, iconSize)
@@ -99,7 +99,7 @@ function drawCardIngredients(cardIngredients, centerX, centerY, cardW, cardH, an
     }
 }
 
-// Сколько ходов ингредиент добавит карте, если сыграть её сейчас. Колба тратит ингредиенты по-своему
+// Сколько ходов ингредиент добавит карте, если сыграть её сейчас
 function ingredientBonusTurns(ingredient, card) {
     if (ingredient != Ingredient.Leaf || card.isFlask) { return 0 }
     return ingredientFitsCard(ingredient, card) ? 1 : 0

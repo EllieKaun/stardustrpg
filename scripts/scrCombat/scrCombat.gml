@@ -57,8 +57,7 @@ function refreshOrPushEffect(target, effect) {
     return applied
 }
 
-// Защитный эффект нужен в ход противника, поэтому его длительность считается в раундах атак противника,
-// а не в концах собственных ходов: иначе он сгорал бы раньше, чем по герою ударят
+// Защитный эффект нужен в ход противника, поэтому его длительность считается в раундах атак противника
 function effectIsDefensive(effect) {
     switch (effect.type) {
         case EffectTypes.Provoke:
@@ -72,7 +71,7 @@ function effectIsDefensive(effect) {
     return false
 }
 
-// Начало хода: списать ход у защитных эффектов, которые уже пережили ход противника
+// списать ход у защитных эффектов, которые уже пережили ход противника
 function updateDefensiveEffects(character) {
     var effects = character.effects
     for (var effectIndex = array_length(effects) - 1; effectIndex >= 0; effectIndex--) {
@@ -114,7 +113,7 @@ function effectApplyStatus(effect, caster, targets) {
     var ignited = variable_instance_exists(effect, "chance") && casterIsIgnited(caster)
     var anyProc = false
 
-    // Лист удлиняет эффект. Меняем копию, чтобы повторное наложение не копило ходы
+    // Лист удлиняет эффект
     if (caster.activeIngredient == Ingredient.Leaf && variable_instance_exists(effect, "duration")) {
         effect = cloneEffect(effect)
         effect.duration += 1

@@ -9,7 +9,7 @@ mana = 0
 maxMana = 0
 energy = 0
 maxEnergy = 0
-nextTurnEnergy = 0 // энергия от союзника, придёт в начале хода
+nextTurnEnergy = 0 // энергия от союзника в начале хода
 
 // Заморозка анимации на паузе
 pauseFrozen = false
@@ -152,8 +152,8 @@ function applyDamage(value, big = false) {
     if (hp <= 0 && reviveCharges > 0) {
         reviveCharges -= 1
         hp = round(maxHp * REVIVE_HP_SHARE)
-        array_resize(effects, 0) // статусы не переживают гибель
-        showTriggeredEffect(ResurrectionEffect(ressurection)) // феникс
+        array_resize(effects, 0) // удаление статусов при смерти
+        showTriggeredEffect(ResurrectionEffect(ressurection)) // воскрешение
     }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)
@@ -198,8 +198,7 @@ function isKO() {
     return hp <= 0
 }
 
-// Эффект, который сработал прямо в фазе применения урона (взрыв бомбы, авто-воскрешение).
-// Остальные эффекты карты к этому моменту уже показаны, поэтому обычный показ там отключён
+// Эффект, который сработал в фазе применения урона (взрыв бомбы, авто-воскрешение)
 function showTriggeredEffect(effect, scale = 1) {
     var wasSuppressed = global.suppressEffectVisual
     global.suppressEffectVisual = false
