@@ -1,8 +1,7 @@
 windows = []
 uiModalBefore = false 
 releasePending = false 
-mouseLastX = -1
-mouseLastY = -1
+inputState = { lastX: -1, lastY: -1 }
 
 pushWindow = function(modalWindow) {
     if (array_length(windows) == 0 && !releasePending) {
@@ -46,24 +45,5 @@ removeClosed = function() {
 }
 
 readInput = function() {
-    var guiX = device_mouse_x_to_gui(0)
-    var guiY = device_mouse_y_to_gui(0)
-    var moved = (guiX != mouseLastX || guiY != mouseLastY)
-    mouseLastX = guiX
-    mouseLastY = guiY
-
-    return {
-        guiX: guiX,
-        guiY: guiY,
-        moved: moved,
-        clicked: mouse_check_button_pressed(mb_left),
-        confirm: uiConfirmPressed(),
-        cancel: mouse_check_button_pressed(mb_right) 
-                || keyboard_check_pressed(vk_escape) 
-                || keyboard_check_pressed(ord("C")),
-        left: keyboard_check_pressed(vk_left) || keyboard_check_pressed(ord("A")),
-        right: keyboard_check_pressed(vk_right) || keyboard_check_pressed(ord("D")),
-        up: keyboard_check_pressed(vk_up) || keyboard_check_pressed(ord("W")),
-        down: keyboard_check_pressed(vk_down) || keyboard_check_pressed(ord("S"))
-    }
+    return uiReadInput(inputState)
 }

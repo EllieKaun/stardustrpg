@@ -41,7 +41,7 @@ function initBattleStates() {
         var hoveredCard = -1
         for (var i = array_length(cardHitRects) - 1; i >= 0; i--) {
             var hitRect = cardHitRects[i]
-            if (pointInRotatedRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.w, hitRect.h, hitRect.angle)) {
+            if (pointInRotatedRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.width, hitRect.height, hitRect.angle)) {
                 hoveredCard = hitRect.index
                 break
             }
@@ -57,7 +57,7 @@ function initBattleStates() {
         } else {
             for (var i = 0; i < array_length(menuHitRects); i++) {
                 var hitRect = menuHitRects[i]
-                if (pointInRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.w, hitRect.h)) {
+                if (pointInRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.width, hitRect.height)) {
                     if (input.clicked) { doMenuAction(hitRect.action) }
                     break
                 }
@@ -229,12 +229,12 @@ function initBattleStates() {
         var shuffleX = rightEdge
         var shuffleY = centerY - rightStackH * 0.5
         drawMenuBadge(shuffleX, shuffleY, badgeScale, loc("battle.shuffle"), "S", true, colMain, colPanel)
-        array_push(menuHitRects, { x: shuffleX, y: shuffleY, w: shuffleSize.w, h: shuffleSize.h, action: BattleMenuAction.Shuffle })
+        array_push(menuHitRects, { x: shuffleX, y: shuffleY, width: shuffleSize.w, height: shuffleSize.h, action: BattleMenuAction.Shuffle })
 
         var infoX = rightEdge
         var infoY = shuffleY + shuffleSize.h + badgeGap
         drawMenuBadge(infoX, infoY, badgeScale, loc("battle.info"), "I", true, colMain, colPanel)
-        array_push(menuHitRects, { x: infoX, y: infoY, w: infoSize.w, h: infoSize.h, action: BattleMenuAction.Info })
+        array_push(menuHitRects, { x: infoX, y: infoY, width: infoSize.w, height: infoSize.h, action: BattleMenuAction.Info })
 
         var skipSize = menuBadgeSize(loc("battle.skip"), badgeScale)
         var canFlee = global.battleEncounter.canFlee
@@ -244,13 +244,13 @@ function initBattleStates() {
         if (canFlee) {
             var runX = leftEdge - runSize.w
             drawMenuBadge(runX, leftY, badgeScale, loc("battle.run"), "R", false, colMain, colPanel)
-            array_push(menuHitRects, { x: runX, y: leftY, w: runSize.w, h: runSize.h, action: BattleMenuAction.Run })
+            array_push(menuHitRects, { x: runX, y: leftY, width: runSize.w, height: runSize.h, action: BattleMenuAction.Run })
             leftY += runSize.h + badgeGap
         }
 
         var skipX = leftEdge - skipSize.w
         drawMenuBadge(skipX, leftY, badgeScale, loc("battle.skip"), "P", false, colMain, colPanel)
-        array_push(menuHitRects, { x: skipX, y: leftY, w: skipSize.w, h: skipSize.h, action: BattleMenuAction.Skip })
+        array_push(menuHitRects, { x: skipX, y: leftY, width: skipSize.w, height: skipSize.h, action: BattleMenuAction.Skip })
     })
 
     drawCancelBadge = method(self, function() {

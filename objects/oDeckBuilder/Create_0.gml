@@ -274,9 +274,9 @@ open = false
 deckTutStarted = false
 deckTutorialSteps = [
     { speaker: "Lana", text: loc("dlg.tut.db1"),
-      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: collectionPanel.x, y: collectionPanel.y, w: collectionPanel.w, h: collectionPanel.h }; return rect } },
+      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: collectionPanel.x, y: collectionPanel.y, width: collectionPanel.w, height: collectionPanel.h }; return rect } },
     { speaker: "Lana", text: loc("dlg.tut.db2"),
-      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: deckPanel.x, y: deckPanel.y, w: deckPanel.w, h: deckPanel.h }; return rect } },
+      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: deckPanel.x, y: deckPanel.y, width: deckPanel.w, height: deckPanel.h }; return rect } },
     { speaker: "Lana", text: loc("dlg.tut.db3") }
 ]
 

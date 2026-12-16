@@ -10,6 +10,7 @@ function BattleMode() constructor {
         return units
     }
     static enemyStatMult = function() { return stageEnemyMult() }
+    static igniteStatMult = function() { return undefined }
     static onProgress = function() {} // после каждого сыгранного действия
     static onWin = function() { returnToOverworld() }
     static onLose = function() { returnToOverworld() }
@@ -29,7 +30,7 @@ function StoryBattleMode() : BattleMode() constructor {
         modalOpen(modalConfirm(loc("ui.gameover"), loc("ui.gameoverText") + string(lostGold), [
             { label: loc("ui.exit"), onSelect: function() { returnToOverworld() } },
             { label: loc("ui.retry"), onSelect: function() { retryBattle() } }
-        ], { tag: "gameOver", initialCursor: 1, textMaxLineH: MODAL_RESULT_TEXT_LINE_H }))
+        ], { tag: "gameOver", initialCursor: 1, textMaxLineHeight: MODAL_RESULT_TEXT_LINE_HEIGHT }))
     }
 }
 

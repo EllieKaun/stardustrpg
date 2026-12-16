@@ -15,7 +15,7 @@ var cardDeskHeight = desk.deskH
 var cardDeskWidth = desk.deskW
 var cardDeskStartX = desk.deskX
 var cardDeskStartY = desk.deskY
-tutorialCardsRect = { x: cardDeskStartX, y: cardDeskStartY, w: cardDeskWidth, h: cardDeskHeight }
+tutorialCardsRect = { x: cardDeskStartX, y: cardDeskStartY, width: cardDeskWidth, height: cardDeskHeight }
 
 var currentState = stateAt(battleState)
 if (currentState != undefined) {
@@ -106,7 +106,7 @@ if (!battleLost && (opponentTurn
             drawCardIngredients(mark.ingredients, mark.x, mark.y, mark.w, mark.h, mark.angle)
         }
         if (handRight > handLeft) {
-            tutorialCardsRect = { x: handLeft, y: handTop, w: handRight - handLeft, h: handBottom - handTop }
+            tutorialCardsRect = { x: handLeft, y: handTop, width: handRight - handLeft, height: handBottom - handTop }
         }
 
         var deckCount = array_length(selectedCharacter.getShuffeledDeck())

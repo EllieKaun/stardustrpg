@@ -190,17 +190,8 @@ function drawShopCard(item, rect, isSelected) {
     draw_set_font(titleFit.font)
     draw_text_transformed(floor(rightL), floor(contentT), titleFit.text, titleFit.scale, titleFit.scale, 0)
 
-    var priceStr = string(item.price)
     var coinH = contentH * SHOP_PRICE_H
-    var coinScale = coinH / sprite_get_height(CoinIcon)
-    var coinW = sprite_get_width(CoinIcon) * coinScale
-    var priceCY = contentT + contentH * 0.5
-    draw_set_font(uiFont())
-    draw_set_valign(fa_middle)
-    var pScale = uiTextScale(priceStr, coinH, rightW * 0.5)
-    draw_text_transformed(floor(rightL), floor(priceCY), priceStr, pScale, pScale, 0)
-    draw_sprite_ext(CoinIcon, 0, rightL + string_width(priceStr) * pScale + coinW * 0.6, priceCY, coinScale, coinScale, 0, c_white, 1)
-    draw_set_valign(fa_top)
+    drawPriceTag(rightL, contentT + contentH * 0.5 - coinH * 0.5, rightW, coinH, item.price, { align: fa_left, textSize: 1 })
 
     var descText = ""
     for (var i = 0; i < array_length(item.descLines); i++) { descText += (i > 0 ? " " : "") + item.descLines[i] }
@@ -259,19 +250,8 @@ function drawShopItem(item, rect, uiScale, isSelected = false) {
 
     // цена
     var coinH = rect.height * 0.34
-    var coinScale = coinH / sprite_get_height(CoinIcon)
-    var coinW = sprite_get_width(CoinIcon) * coinScale
-    var coinCX = rect.left + rect.width - padding - coinW * 0.5
-    var coinCY = rect.top + rect.height * 0.5
-
-    var priceStr = string(item.price)
-    draw_set_halign(fa_right)
-    draw_set_valign(fa_middle)
-    draw_set_color(c_white)
-    var priceScale = uiTextScale(priceStr, coinH * 0.9, rect.width * 0.2)
-    draw_text_transformed(coinCX - coinW * 0.5 - padding * 0.4, coinCY, priceStr, priceScale, priceScale, 0)
-
-    draw_sprite_ext(CoinIcon, 0, coinCX, coinCY, coinScale, coinScale, 0, c_white, 1)
+    var priceLeft = rect.left + rect.width * 0.7
+    drawPriceTag(priceLeft, rect.top + (rect.height - coinH) * 0.5, rect.left + rect.width - padding - priceLeft, coinH, item.price, { align: fa_right })
 
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)

@@ -8,6 +8,7 @@ function ArcadeBattleMode(battleIndex) : BattleMode() constructor {
 
     static createHeroes = function() { return [arcadeBuildHero()] }
     static enemyStatMult = function() { return arcadeEnemyStatMult(self.battleIndex) }
+    static igniteStatMult = function() { return { strength: ARCADE_IGNITE_BOSS_MULT, intelligence: ARCADE_IGNITE_BOSS_MULT, hp: ARCADE_IGNITE_BOSS_MULT, maxHp: ARCADE_IGNITE_BOSS_MULT } }
     static onProgress = function() { arcadeOnBattleProgress() }
     static onWin = function() { arcadeOnBattleWon() }
     static onLose = function() { arcadeOnBattleLost() }
@@ -253,65 +254,16 @@ function arcadeBuildHero() {
     return s
 }
 
-function arcadeArchetypeCategories(kind) {
-    switch (kind) {
-        case EnemyKind.Leaf: return [CardCategory.Heal, CardCategory.Buff]
-        case EnemyKind.Flower: return [CardCategory.Magic]
-        case EnemyKind.Mushroom: return [CardCategory.Attack, CardCategory.Buff]
-        case EnemyKind.CrackerNut:
-        default: return [CardCategory.Attack]
-    }
-}
-
-function arcadeCardIdsByCategory(categories) {
-    var ids = []
-    var names = variable_struct_get_names(global.cardRegistry)
-    for (var i = 0; i < array_length(names); i++) {
-        var def = global.cardRegistry[$ names[i]]
-        if (def.cardSet != CardSet.Base) { continue }
-        if (!def.canVaryRarity) { continue }
-        if (array_contains(categories, def.category)) { array_push(ids, def.id) }
-    }
-    return ids
-}
-
-function arcadeShuffle(arr) {
-    for (var i = array_length(arr) - 1; i > 0; i--) {
-        var j = irandom(i)
-        var t = arr[i]; arr[i] = arr[j]; arr[j] = t
-    }
-    return arr
-}
-
-function arcadeEnemyCardRarity(index, slot, count) {
-    var base = min(CardsRarity.Epic, floor(index / ARCADE_IGNITE_EVERY))
-    if (arcadeIsIgniteBattle(index) && slot < ceil(count / 2)) { base = min(CardsRarity.Epic, base + 1) }
-    return base
-}
-
-function arcadeEnemyDeck(kind, index) {
-    var ids = arcadeShuffle(arcadeCardIdsByCategory(arcadeArchetypeCategories(kind)))
-    var count = min(ARCADE_ENEMY_CARDS, array_length(ids))
-    var cards = []
-    for (var i = 0; i < count; i++) {
-        array_push(cards, cardBuild(ids[i], arcadeEnemyCardRarity(index, i, count)))
-    }
-    return cards
-}
-
-function arcadeAssignEnemyDeck(enemy, index) {
-    enemy.deck = new Deck(arcadeEnemyDeck(enemy.kind, index))
+function arcadeEnemyCardRarity(index) {
+    return min(CardsRarity.Epic, index div ARCADE_IGNITE_EVERY)
 }
 
 function arcadeEnemyCreators(index) {
     var base = enemyComposition(arcadeEnemyCount(index))
+    var rarity = arcadeEnemyCardRarity(index)
     var wrapped = []
     for (var i = 0; i < array_length(base); i++) {
-        array_push(wrapped, method({ make: base[i], idx: index }, function() {
-            var e = make()
-            arcadeAssignEnemyDeck(e, idx)
-            return e
-        }))
+        array_push(wrapped, method({ make: base[i], rarity: rarity }, function() { return make(rarity) }))
     }
     return wrapped
 }
@@ -611,6 +563,85 @@ function arcadeRaiseDeckRarity() {
     for (var i = 0; i < array_length(slots); i++) { 
         arcadeRaiseCardRarity(character, slots[i]) 
     }
+}
+
+function arcadeCheatLevel(buffer) {
+    var pos = string_last_pos("lvl", buffer)
+    if (pos == 0) { return -1 }
+    var digits = string_delete(buffer, 1, pos + 2)
+    if (digits == "" || string_digits(digits) != digits) { return -1 }
+    return real(digits)
+}
+
+function arcadeCheatSkipTo(battleNumber) {
+    var arcade = arcadeData().arcade
+    var target = clamp(battleNumber - 1, 0, arcade.total - 1)
+    if (target <= arcade.battleIndex) { return false }
+    while (arcade.battleIndex < target) {
+        arcade.battleIndex += 1
+        if (arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
+            arcadeRaiseDeckRarity()
+            var kinds = arcadeHighRewardKinds()
+            var kind = kinds[irandom(array_length(kinds) - 1)]
+            if (kind == 2) { arcadeRaiseLowestCard() } else { arcadeHighReward(kind).apply() }
+        } else {
+            var options = arcadeRollRewardOptions(2)
+            options[irandom(array_length(options) - 1)].apply()
+        }
+    }
+    arcade.lastOutcome = ArcadeOutcome.Win
+    arcade.rewardPending = false
+    arcade.hero.hp = arcadeHeroMaxHp()
+    arcade.hero.mana = arcadeHeroMaxMana()
+    playerDataSave()
+    return true
+}
+
+function arcadePressButton(action) {
+    with (oArcade) { pressIntermissionButton(action) }
+}
+
+function arcadeIntermissionButton(action, label, enabled = true) {
+    return {
+        label: label,
+        cancel: false,
+        closes: false,
+        enabled: enabled,
+        onSelect: method({ action: action }, function() { arcadePressButton(action) })
+    }
+}
+
+function arcadeIntermissionScreen() {
+    var buttonParams = { height: 0.12, buttonWidthFraction: 0.26, buttonHeightFraction: 1, textSize: 0.5 }
+    return uiScreen(modalSpec({
+        tag: "arcadeIntermission",
+        layout: ModalLayout.FullScreen,
+        padding: 0,
+        blockGap: 0.02,
+        dim: 0,
+        inputGuard: 1,
+        navAxis: "grid",
+        initialCursor: arcadeDeckValid() ? ArcadeButton.Next : ArcadeButton.Cards,
+        pages: [{ blocks: [
+            ModalSpacer({ height: 0.055 }),
+            ModalTitle(method(undefined, function() {
+                var arcade = arcadeData().arcade
+                return loc("arcade.battleOf") + string(arcade.battleIndex + 1) + "/" + string(arcade.total)
+            }), { height: 0.09, size: 1, outline: true }),
+            ModalSpacer(),
+            ModalTitle(method(undefined, function() {
+                return arcadeDeckValid() ? "" : loc("arcade.deckTooSmall")
+            }), { height: 0.06, size: 0.75, outline: true }),
+            ModalButtons([
+                arcadeIntermissionButton(ArcadeButton.Cards, loc("arcade.btnCards")),
+                arcadeIntermissionButton(ArcadeButton.Next, loc("arcade.btnNextBattle"), method(undefined, arcadeDeckValid))
+            ], buttonParams),
+            ModalButtons([
+                arcadeIntermissionButton(ArcadeButton.Exit, loc("arcade.btnExit"))
+            ], buttonParams),
+            ModalSpacer({ height: 0.02 })
+        ] }]
+    }))
 }
 
 function arcadeStartBattle() {

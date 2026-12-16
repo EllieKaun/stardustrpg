@@ -1,5 +1,5 @@
-function createCrackerNut() {
-    var variant = crackerNutVariant()
+function createCrackerNut(rarity = CardsRarity.Default) {
+    var variant = crackerNutVariant(rarity)
     var starrior = createStarrior("CrackerNut",
         sprCrackerNutIdle, sprCrackerNutHit, sprCrackerNutCast, sprCrackerNutCast, sprCrackerNutIdle, noone,
         variant.hp, variant.hp,  0, 0,  1, 1, variant.strength, variant.intelligence, variant.aura, variant.guts,
@@ -10,46 +10,46 @@ function createCrackerNut() {
     return starrior
 }
 
-function crackerNutVariant() {
+function crackerNutVariant(rarity) {
     switch (irandom(2)) {
         case 0: return {
             hp: 9, strength: 3, intelligence: 0, aura: 0, guts: 0,
             deck: [
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createCardBuffPhysicalDamageSingleTarget(),
-                createPhysicalDamageBleedingChanseSingleTargetCard(),
-                createPhysicalDamageWeakeningChanseSingleTargetCard(),
-                createPhysicalDamageStunChanseSingleTargetCard()
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createCardBuffPhysicalDamageSingleTarget(rarity),
+                createPhysicalDamageBleedingChanseSingleTargetCard(rarity),
+                createPhysicalDamageWeakeningChanseSingleTargetCard(rarity),
+                createPhysicalDamageStunChanseSingleTargetCard(rarity)
             ]
         }
         case 1: return {
             hp: 11, strength: 2, intelligence: 0, aura: 0, guts: 1,
             deck: [
-                createPhysicalDamageStunChanseSingleTargetCard(),
-                createPhysicalDamageStunChanseSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageBombChanseSingleTargetCard(),
-                createCardBuffPhysicalDamageSingleTarget()
+                createPhysicalDamageStunChanseSingleTargetCard(rarity),
+                createPhysicalDamageStunChanseSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageBombChanseSingleTargetCard(rarity),
+                createCardBuffPhysicalDamageSingleTarget(rarity)
             ]
         }
         default: return {
             hp: 10, strength: 2, intelligence: 0, aura: 0, guts: 1,
             deck: [
-                createPhysicalDamageMultipleTargetCard(),
-                createPhysicalDamageStunChanseMultipleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createCardBuffPhysicalDamageSingleTarget(),
-                createPhysicalDamageBleedingChanseSingleTargetCard()
+                createPhysicalDamageMultipleTargetCard(rarity),
+                createPhysicalDamageStunChanseMultipleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createCardBuffPhysicalDamageSingleTarget(rarity),
+                createPhysicalDamageBleedingChanseSingleTargetCard(rarity)
             ]
         }
     }
 }
 
-function createLeaf() {
-    var variant = leafVariant()
+function createLeaf(rarity = CardsRarity.Default) {
+    var variant = leafVariant(rarity)
     var starrior = createStarrior("Leaf",
         HealLeafIdle, HealLeafAtk, HealLeafCast, HealLeafCast, HealLeafIdle, noone,
         variant.hp, variant.hp,  0, 0,  1, 1,  variant.strength, variant.intelligence, variant.aura, variant.guts,
@@ -60,46 +60,46 @@ function createLeaf() {
     return starrior
 }
 
-function leafVariant() {
+function leafVariant(rarity) {
     switch (irandom(2)) {
         case 0: return {
             hp: 13, strength: 1, intelligence: 1, aura: 1, guts: 0,
             deck: [
-                createInstantHealSingleTargetCard(),
-                createOvertimeHealSingleTargetCard(),
-                createCardBuffMagicalProtectionSingleTarget(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
+                createInstantHealSingleTargetCard(rarity),
+                createOvertimeHealSingleTargetCard(rarity),
+                createCardBuffMagicalProtectionSingleTarget(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
                 createRemoveStatusBurnSingleTargetCard()
             ]
         }
         case 1: return {
             hp: 11, strength: 2, intelligence: 1, aura: 0, guts: 0,
             deck: [
-                createPhysicalDamageWeakeningChanseSingleTargetCard(),
-                createPhysicalDamageWeakeningChanseSingleTargetCard(),
-                createCardDebuffPhysicalDamageSingleTarget(),
-                createCardDebuffMagicalDamageSingleTarget(),
-                createInstantHealSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard()
+                createPhysicalDamageWeakeningChanseSingleTargetCard(rarity),
+                createPhysicalDamageWeakeningChanseSingleTargetCard(rarity),
+                createCardDebuffPhysicalDamageSingleTarget(rarity),
+                createCardDebuffMagicalDamageSingleTarget(rarity),
+                createInstantHealSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity)
             ]
         }
         default: return {
             hp: 14, strength: 1, intelligence: 1, aura: 1, guts: 1,
             deck: [
-                createInstantMultipleTargetsHealCard(),
-                createCardBuffAnyProtectionMultipleTarget(),
-                createInstantHealSingleTargetCard(),
-                createOvertimeHealSingleTargetCard(),
+                createInstantMultipleTargetsHealCard(rarity),
+                createCardBuffAnyProtectionMultipleTarget(rarity),
+                createInstantHealSingleTargetCard(rarity),
+                createOvertimeHealSingleTargetCard(rarity),
                 createRemoveStatusBurnSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard()
+                createPhysicalDamageSingleTargetCard(rarity)
             ]
         }
     }
 }
 
-function createMushroom() {
-    var variant = mushroomVariant()
+function createMushroom(rarity = CardsRarity.Default) {
+    var variant = mushroomVariant(rarity)
     var starrior = createStarrior("Mushroom",
         sprMushroomIdle, sprMushroomAttack, sprMushroomCast, sprMushroomCast, sprMushroomIdle, noone,
         variant.hp, variant.hp,  0, 0,  1, 1,  variant.strength, variant.intelligence, variant.aura, variant.guts,
@@ -110,46 +110,46 @@ function createMushroom() {
     return starrior
 }
 
-function mushroomVariant() {
+function mushroomVariant(rarity) {
     switch (irandom(2)) {
         case 0: return {
             hp: 9, strength: 3, intelligence: 0, aura: 0, guts: 0,
             deck: [
-                createPhysicalDamageVampirismChanseSingleTargetCard(),
-                createPhysicalDamageVampirismChanseSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createCardDebuffPhysicalProtectionSingleTarget(),
-                createCardBuffPhysicalDamageSingleTarget(),
-                createPhysicalDamageBleedingChanseSingleTargetCard()
+                createPhysicalDamageVampirismChanseSingleTargetCard(rarity),
+                createPhysicalDamageVampirismChanseSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createCardDebuffPhysicalProtectionSingleTarget(rarity),
+                createCardBuffPhysicalDamageSingleTarget(rarity),
+                createPhysicalDamageBleedingChanseSingleTargetCard(rarity)
             ]
         }
         case 1: return {
             hp: 9, strength: 2, intelligence: 0, aura: 0, guts: 1,
             deck: [
-                createCardDebuffPhysicalProtectionSingleTarget(),
-                createCardDebuffPhysicalProtectionSingleTarget(),
-                createCardDebuffMagicalProtectionSingleTarget(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageVampirismChanseSingleTargetCard()
+                createCardDebuffPhysicalProtectionSingleTarget(rarity),
+                createCardDebuffPhysicalProtectionSingleTarget(rarity),
+                createCardDebuffMagicalProtectionSingleTarget(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageVampirismChanseSingleTargetCard(rarity)
             ]
         }
         default: return {
             hp: 8, strength: 2, intelligence: 0, aura: 0, guts: 0,
             deck: [
-                createPhysicalDamageVampirismChanceMultipleTargetCard(),
-                createPhysicalDamageBleedingChanseMultipleTargetCard(),
-                createPhysicalDamageVampirismChanseSingleTargetCard(),
-                createCardDebuffPhysicalProtectionSingleTarget(),
-                createPhysicalDamageSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard()
+                createPhysicalDamageVampirismChanceMultipleTargetCard(rarity),
+                createPhysicalDamageBleedingChanseMultipleTargetCard(rarity),
+                createPhysicalDamageVampirismChanseSingleTargetCard(rarity),
+                createCardDebuffPhysicalProtectionSingleTarget(rarity),
+                createPhysicalDamageSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity)
             ]
         }
     }
 }
 
-function createFlower() {
-    var variant = flowerVariant()
+function createFlower(rarity = CardsRarity.Default) {
+    var variant = flowerVariant(rarity)
     var starrior = createStarrior("Flower",
         sprPowerFlowerIdle, sprPowerFlowerAttack, sprPowerFlowerSpell, sprPowerFlowerCast, sprPowerFlowerIdle, noone,
         variant.hp, variant.hp,  0, 0,  1, 1,  variant.strength, variant.intelligence, variant.aura, variant.guts,
@@ -160,39 +160,39 @@ function createFlower() {
     return starrior
 }
 
-function flowerVariant() {
+function flowerVariant(rarity) {
     switch (irandom(2)) {
         case 0: return {
             hp: 8, strength: 1, intelligence: 3, aura: 0, guts: 0,
             deck: [
-                createMagicalDamageBurnChanseSingleTargetCard(),
-                createMagicalDamageBurnChanseSingleTargetCard(),
-                createMagicalDamageSingleTargetCard(),
-                createCardBuffMagicalDamageSingleTarget(),
-                createMagicalDamageStunChanseSingleTargetCard(),
-                createPhysicalDamageSingleTargetCard()
+                createMagicalDamageBurnChanseSingleTargetCard(rarity),
+                createMagicalDamageBurnChanseSingleTargetCard(rarity),
+                createMagicalDamageSingleTargetCard(rarity),
+                createCardBuffMagicalDamageSingleTarget(rarity),
+                createMagicalDamageStunChanseSingleTargetCard(rarity),
+                createPhysicalDamageSingleTargetCard(rarity)
             ]
         }
         case 1: return {
             hp: 9, strength: 1, intelligence: 3, aura: 1, guts: 0,
             deck: [
-                createMagicalDamageFreezingChanceSingleTargetCard(),
-                createMagicalDamageFreezingChanceSingleTargetCard(),
-                createMagicalDamageStunChanseSingleTargetCard(),
-                createMagicalDamageSingleTargetCard(),
-                createCardCreateTemporaryWeaknessMagicalDamageSingleTarget(),
-                createCardBuffMagicalDamageSingleTarget()
+                createMagicalDamageFreezingChanceSingleTargetCard(rarity),
+                createMagicalDamageFreezingChanceSingleTargetCard(rarity),
+                createMagicalDamageStunChanseSingleTargetCard(rarity),
+                createMagicalDamageSingleTargetCard(rarity),
+                createCardCreateTemporaryWeaknessMagicalDamageSingleTarget(rarity),
+                createCardBuffMagicalDamageSingleTarget(rarity)
             ]
         }
         default: return {
             hp: 8, strength: 1, intelligence: 3, aura: 0, guts: 0,
             deck: [
-                createCardCreateTemporaryWeaknessMagicalDamageSingleTarget(),
-                createMagicalDamageMultipleTargetCard(),
-                createMagicalDamageStunChanseSingleTargetCard(),
-                createMagicalDamageSingleTargetCard(),
-                createMagicalDamageSingleTargetCard(),
-                createCardBuffMagicalDamageSingleTarget()
+                createCardCreateTemporaryWeaknessMagicalDamageSingleTarget(rarity),
+                createMagicalDamageMultipleTargetCard(rarity),
+                createMagicalDamageStunChanseSingleTargetCard(rarity),
+                createMagicalDamageSingleTargetCard(rarity),
+                createMagicalDamageSingleTargetCard(rarity),
+                createCardBuffMagicalDamageSingleTarget(rarity)
             ]
         }
     }

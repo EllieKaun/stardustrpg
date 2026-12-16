@@ -58,7 +58,7 @@ function initStarriorsFromEncounter(encounter) {
         }
         if (igniteFlags[i]) {
             applyEnemyStatScale(enemy, stageMult)
-            applyEnemyAffix(enemy, igniteAffix)
+            applyEnemyAffix(enemy, igniteAffix, encounter.mode.igniteStatMult())
         } else {
             var affix = rollEnemyAffix(difficulty, level)
             if (affix != undefined) {
@@ -137,8 +137,8 @@ function findAffixById(difficulty, affixId) {
     return undefined
 }
 
-function applyEnemyAffix(enemy, affix) {
-    var mult = affix.statMult
+function applyEnemyAffix(enemy, affix, statMult = undefined) {
+    var mult = statMult ?? affix.statMult
     var stats = variable_struct_get_names(mult)
     for (var i = 0; i < array_length(stats); i++) {
         var stat = stats[i]
