@@ -4,6 +4,7 @@ enum SlotState { Empty, Locked, Filled }
 
 // Индексы слотов что рисуются с паутиной
 #macro EMPTY_WEB_SLOT_INDICES [6, 9, 11]
+#macro DECK_PANEL_WIDTH_SHARE 0.45
 #macro TAB_INACTIVE_SHADE make_color_rgb(150, 150, 150)
 #macro SIDE_TAB_POINTER_SIZE 0.8
 #macro CARD_DIMMED_TINT make_color_rgb(115, 115, 115)
@@ -709,6 +710,57 @@ function Panel(config) constructor {
     }
 }
 
+// Вкладка панели деки с именем и иконкой героя
+function characterDeckTab(character) {
+    switch (character) {
+        case Characters.Viv:
+            return { name: loc("deck.viv"), sprite: VivBtn, icon: VivIcon, iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #44CC88, textInset: 1.3 }
+        case Characters.Safar:
+            return { name: loc("deck.safar"), sprite: LanaBtn, icon: characterIcon(character), iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #3C91AE, textInset: 1.3 }
+        case Characters.Fox:
+            return { name: loc("deck.fox"), sprite: VivBtn, icon: characterIcon(character), iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #D67E3C, textInset: 1.3 }
+        default:
+            return { name: loc("deck.lana"), sprite: LanaBtn, icon: LanaIcon, iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #4488CC, textInset: 1.3 }
+    }
+}
+
+// Панель деки героя
+function createDeckPanel(overrides = {}) {
+    var config = {
+        x: 0, y: 0, w: 0, h: 0,
+        bgSprite: box3,
+        slotSpriteEmpty: EmptyCard,
+        slotSpriteEmptyWeb: EmptyCardWeb,
+        webSlotIndices: EMPTY_WEB_SLOT_INDICES,
+        slotSpriteLocked: LockedCard,
+        selectSprite: sprCardSelected,
+        pointerSprite: sPointer,
+        tabFonts: UI_TAB_FONT_STACK,
+        cols: 3
+    }
+    return new Panel(modalMerge(config, overrides))
+}
+
+// Высота вкладок
+function deckPanelTabHeight() {
+    return 44 * (display_get_gui_width() / 1366)
+}
+
+// Отступы и размеры вкладок панелей декбилдера
+function applyDeckPanelStyle(panel, uiScale) {
+    panel.padding = 8 * uiScale
+    panel.tabH = deckPanelTabHeight()
+    panel.tabGap = 2 * uiScale
+    panel.tabPadding = 4 * uiScale
+    panel.uiScale = uiScale
+    panel.cardGapFactor = 1
+    panel.sideGapFactor = 0.3
+}
+
 // Отрисовка карты
 function drawCard(card, cardX, cardY, cardW, cardH, isSelected = false, alpha = 1, tint = c_white) {
     if (card.cardBaseSpr == undefined) {
@@ -723,7 +775,7 @@ function drawSlotNewMarker(card, rect) {
     var scaleX = rect.sw / sprite_get_width(card.cardBaseSpr)
     var scaleY = rect.sh / sprite_get_height(card.cardBaseSpr)
     var tokenLeft = sprite_get_bbox_left(token) - sprite_get_xoffset(token)
-    var tokenBottom = sprite_get_bbox_bottom(token) + 1 - sprite_get_yoffset(token) - CARD_COST_TOKEN_RAISE_PX
+    var tokenBottom = sprite_get_bbox_bottom(token) + 1 - sprite_get_yoffset(token)
     var labelX = rect.sx + rect.sw / 2 + (tokenLeft + 4) * scaleX
     var labelY = rect.sy + rect.sh / 2 + (tokenBottom + 2) * scaleY
     var prevFont = draw_get_font()

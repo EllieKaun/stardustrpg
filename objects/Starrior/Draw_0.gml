@@ -79,6 +79,10 @@ for (var i = 0; i < array_length(effects); i++) { // ищем иконки
     array_push(statusIcons, icon)
     if (array_length(statusIcons) >= 3) { break }
 }
+// оверхил хранится отдельным запасом здоровья
+if (bonusHp > 0 && !isKO() && array_length(statusIcons) < 3 && !array_contains(statusIcons, OverhealthIcon)) {
+    array_push(statusIcons, OverhealthIcon)
+}
 
 var iconCount = array_length(statusIcons)
 if (iconCount > 0) {

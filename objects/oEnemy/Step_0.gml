@@ -6,6 +6,20 @@ if (variable_global_exists("cutsceneActive") && global.cutsceneActive) { exit }
 
 depth = -bbox_bottom
 
+if (vanishing) {
+    image_alpha -= IGNITE_VANISH_SPEED
+    if (image_alpha <= 0) { instance_destroy() }
+    exit // исчезающий враг не ходит и не начинает бой
+}
+
+// наступило утро
+if (!triggered) {
+    var nightNow = isNight()
+    if (wasNight && !nightNow && isIgnited) { endIgniteAtDawn() }
+    wasNight = nightNow
+    if (vanishing) { exit }
+}
+
 // Предмет больше недоступен (добыт / квест сменился) - моб перестаёт быть носителем
 if (carriedItem != noone && !carryItemDef(carriedItem).available()) {
     carrySetCarrierExists(carriedItem, false)

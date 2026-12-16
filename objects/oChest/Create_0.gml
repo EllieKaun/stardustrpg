@@ -27,6 +27,7 @@ doChestAction = function() {
         case ChestKind.Card:
             var rewardRef = rollOneReward(forestRewardPool())
             unlockCard(rewardRef.id, rewardRef.rarity, 1)
+            playerDataSave()
             analyticsReward(rewardRef.id, rewardRef.rarity, "chest")
             var card = cardFromRef(rewardRef)
             var cardName = (card != undefined) ? cardDisplayName(card) : loc("chest.aCard")

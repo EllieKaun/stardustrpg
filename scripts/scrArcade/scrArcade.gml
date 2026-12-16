@@ -8,6 +8,7 @@ function ArcadeBattleMode(battleIndex) : BattleMode() constructor {
 
     static createHeroes = function() { return [arcadeBuildHero()] }
     static enemyStatMult = function() { return arcadeEnemyStatMult(self.battleIndex) }
+    static onProgress = function() { arcadeOnBattleProgress() }
     static onWin = function() { arcadeOnBattleWon() }
     static onLose = function() { arcadeOnBattleLost() }
 }
@@ -59,6 +60,8 @@ function arcadeDefaultData(character) {
         battleIndex: 0,
         total: ARCADE_TOTAL_BATTLES,
         lastOutcome: ArcadeOutcome.None,
+        rewardPending: false, // бой выигран, награда ещё не выбрана
+        rewardSeed: 0, // чтобы после перезахода предложить те же награды
         hero: {
             bonus: { 
                 maxHp: 0, 
@@ -313,6 +316,17 @@ function arcadeEnemyCreators(index) {
     return wrapped
 }
 
+// Здоровье сохраняется в боях
+function arcadeOnBattleProgress() {
+    var arcade = arcadeData().arcade
+    var hero = Battle.heroes[0]
+    arcade.hero.reviveCharges = hero.reviveCharges
+    arcade.hero.hp = max(0, hero.hp)
+    arcade.hero.mana = hero.mana
+    if (checkIfAllDead(Battle.heroes)) { arcade.lastOutcome = ArcadeOutcome.Lose }
+    playerDataSave()
+}
+
 function arcadeOnBattleWon() {
     var arcade = arcadeData().arcade
     arcade.battleIndex += 1
@@ -322,7 +336,7 @@ function arcadeOnBattleWon() {
     var h = arcade.hero
     h.reviveCharges = hero.reviveCharges
     h.hp = min(hero.maxHp, hero.hp + round(hero.maxHp * ARCADE_POSTBATTLE_RESTORE))
-    h.mana = min(hero.maxMana, hero.mana + round(hero.maxMana * ARCADE_POSTBATTLE_RESTORE))
+    h.mana = hero.maxMana // мана после каждого боя восстанавливается полностью
 
     if (arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
         h.hp = hero.maxHp
@@ -330,6 +344,8 @@ function arcadeOnBattleWon() {
         arcadeRaiseDeckRarity()
     }
 
+    arcade.rewardPending = true
+    arcade.rewardSeed = irandom(1000000)
     playerDataSave()
     arcadeOpenRewardChoice()
 }
@@ -342,7 +358,8 @@ function arcadeOnBattleLost() {
 
 function arcadeRollRewardOption() {
     if (random(1) < ARCADE_HIGH_REWARD_CHANCE) {
-        return arcadeHighReward(irandom(2))
+        var highKinds = arcadeHighRewardKinds()
+        return arcadeHighReward(highKinds[irandom(array_length(highKinds) - 1)])
     }
     var pool = []
     repeat (ARCADE_COMMON_WEIGHT) { array_push(pool, "stat") }
@@ -368,12 +385,18 @@ function arcadeRollRewardOptions(count) {
 
 function arcadeOpenRewardChoice() {
     if (arcadeData().arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
+        var highKinds = arcadeHighRewardKinds()
         var highRewards = []
-        for (var which = 0; which < 3; which++) { array_push(highRewards, arcadeHighReward(which)) }
+        for (var kindIndex = 0; kindIndex < array_length(highKinds); kindIndex++) {
+            array_push(highRewards, arcadeHighReward(highKinds[kindIndex]))
+        }
         arcadeOpenRewards(loc("arcade.highRewardTitle"), highRewards)
         return
     }
-    arcadeOpenRewards(loc("arcade.rewardTitle"), arcadeRollRewardOptions(2))
+    random_set_seed(arcadeData().arcade.rewardSeed)
+    var rewards = arcadeRollRewardOptions(2)
+    randomize()
+    arcadeOpenRewards(loc("arcade.rewardTitle"), rewards)
 }
 
 // Награды карточками по шаблону: { card } или { title, icon, amount }
@@ -428,13 +451,15 @@ function arcadeDeckValid() {
 }
 
 function arcadeAfterReward() {
+    arcadeData().arcade.rewardPending = false
     playerDataSave()
-    returnToOverworld()
+    if (instance_exists(oArcade)) { oArcade.resumeArcade() }
+    else { returnToOverworld() }
 }
 
 // Карты, доступные в забеге
 function arcadeCardIds() {
-    var excluded = [global.CardId.resurrection] // герой один, поднимать некого
+    var excluded = [global.CardId.resurrection] // исключения из наград по ид 
     var ids = []
     var allIds = allCardIds()
     for (var cardIndex = 0; cardIndex < array_length(allIds); cardIndex++) {
@@ -500,6 +525,12 @@ function arcadeCommonReward(kind) {
     }
 }
 
+// доступные хай реварды: 0 - слот, 1 - воскрешение, 2 - улучшение карты
+function arcadeHighRewardKinds() {
+    var canAddSlot = deckOf(arcadeData().arcade.character).unlocked < DECK_CAPACITY
+    return canAddSlot ? [0, 1, 2] : [1, 2]
+}
+
 function arcadeHighReward(which) {
     switch (which) {
         case 0:
@@ -521,26 +552,19 @@ function arcadeHighReward(which) {
 function arcadeOpenUpgradeChoice() {
     var character = arcadeData().arcade.character
     var deck = deckOf(character)
-    var items = []
+    var canUpgrade = false
     for (var i = 0; i < array_length(deck.cards); i++) {
-        var entry = deck.cards[i]
-        if (!cardCanVaryRarity(entry.id) || entry.rarity >= CardsRarity.Epic) { continue }
-        var preview = cardBuild(entry.id, min(CardsRarity.Epic, entry.rarity + 1))
-        if (preview == undefined) { continue }
-        array_push(items, {
-            card: preview,
-            onSelect: method({ character: character, slot: entry.slot }, function() {
-                arcadeRaiseCardRarity(character, slot)
-                arcadeAfterReward()
-            })
-        })
+        if (cardRefCanUpgrade(deck.cards[i])) { canUpgrade = true; break }
     }
-    if (array_length(items) == 0) {
+    if (!canUpgrade) {
         arcadeGrantRewardCard(arcadeRollRewardCardRef())
         arcadeAfterReward()
         return
     }
-    modalOpen(modalCardGrid(loc("arcade.upgradeTitle"), items))
+    modalOpen(modalCardUpgrade(character, method({ character: character }, function(slot) {
+        arcadeRaiseCardRarity(character, slot)
+        arcadeAfterReward()
+    })))
 }
 
 function arcadeRaiseCardRarity(character, slot) {
@@ -638,6 +662,7 @@ function arcadeResumeRun() {
         return false
     }
     arcadeEnterContext()
+    decksDropUnknownCards()
     room_goto(ArcadeRoom)
     return true
 }

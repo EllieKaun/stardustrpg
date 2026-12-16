@@ -169,6 +169,11 @@ function cardIsResurrection(card) {
     return false
 }
 
+// Энергия за атаку по группе
+function groupAttackEnergy() {
+    return arcadeIsActive() ? ARCADE_GROUP_ATTACK_ENERGY : 1
+}
+
 function checkIfCanPlayCard(caster, card) {
     // Воскрешение: нужен хотя бы один павший (не-кукла) союзник
     if (cardIsResurrection(card)) {
@@ -189,6 +194,8 @@ function checkIfCanPlayCard(caster, card) {
     if (caster.isEnemy){ 
         return true // враги играют бесплатно
     }
+
+    if (caster.energy < card.energy) { return false }
 
     if (card.costType() == CostType.Mana) {
         if (caster.maxMana <= 0) { 
@@ -220,12 +227,16 @@ function applyCost(caster, card) {
 // 1) каст-анимация (эффекты срабатывают по её концу)
 // 2) применение эффектов
 // 3) проверки после розыгрыша
+function effectDismissMode(effect) {
+    return (variable_struct_exists(effect, "type") && effect.type == EffectTypes.Damage)
+        ? EffectVisualizerType.AnimationEnd : EffectVisualizerType.TimeBased
+}
+
 function showCardEffectVisuals(effects, targets) {
     for (var i = 0; i < array_length(effects); i++) {
         var effect = effects[i]
-        var dismiss = (variable_struct_exists(effect, "timing") && effect.timing == Timing.Instant
-                    && variable_struct_exists(effect, "type") && effect.type == EffectTypes.Damage)
-                    ? EffectVisualizerType.AnimationEnd : EffectVisualizerType.TimeBased
+        if (effect[$ "showOnTrigger"] ?? false) { continue } // покажется при срабатывании
+        var dismiss = effectDismissMode(effect)
         if (is_array(targets)) {
             for (var t = 0; t < array_length(targets); t++) {
                 if (!targets[t].isKO()) { targets[t].showEffectNotification(effect, dismiss, 1) }
@@ -331,7 +342,9 @@ function cardPlaySequence(card, caster, targets) {
                 else { ctx.caster.energy -= ctx.card.energy }
                 if (copyNextCard) {
                     copyNextCard = false
-                    array_push(ctx.caster.deck.cardsInHand, ctx.card)
+                    if (array_length(ctx.caster.deck.cardsInHand) < MAX_CARDS_IN_HAND) {
+                        array_push(ctx.caster.deck.cardsInHand, ctx.card)
+                    }
                 }
                 global.suppressEffectVisual = false
             }
@@ -367,8 +380,9 @@ function executeEndOfTurn(character) {
         var handler = effectHandler(effect)
         if (effectHasHook(handler, "onEndOfTurn")) {
             handler.onEndOfTurn(effect, character)
-            character.showEffectNotification(effect, EffectVisualizerType.TimeBased, 1)
-            if (variable_instance_exists(effect, "duration")) {
+            character.showEffectNotification(effect, effectDismissMode(effect), 1)
+            if (effectIndex >= array_length(effects)) { break } // авто-воскрешение сняло все статусы
+            if (variable_instance_exists(effect, "duration") && !effectIsDefensive(effect)) {
                 effect.duration -= 1
                 if (effect.duration <= 0) { array_delete(effects, effectIndex, 1) }
             }

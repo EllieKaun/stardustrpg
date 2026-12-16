@@ -208,6 +208,19 @@ function deckSlotLimitFor(character) {
     return min(DECK_CAPACITY, deckSlotLimit() + deckDefaultUnlocked(character) - DECK_DEFAULT_UNLOCKED)
 }
 
+// Убрать из дек карты, которых больше нет в игре
+function decksDropUnknownCards() {
+    if (!variable_global_exists("cardRegistry")) { return }
+    var decks = global.playerData.decks
+    var deckKeys = variable_struct_get_names(decks)
+    for (var keyIndex = 0; keyIndex < array_length(deckKeys); keyIndex++) {
+        var cards = decks[$ deckKeys[keyIndex]].cards
+        for (var cardIndex = array_length(cards) - 1; cardIndex >= 0; cardIndex--) {
+            if (!cardExists(cards[cardIndex].id)) { array_delete(cards, cardIndex, 1) }
+        }
+    }
+}
+
 // Очистить деку персонажа 
 function clearDeck(character) {
     deckOf(character).cards = []
@@ -250,8 +263,11 @@ function deckMoveCard(character, slotA, slotB) {
         isDeckSlotSet = isDeckSlotSet && setDeckSlot(character, slotA, refB.id, refB.rarity)
     }
     if (!isDeckSlotSet) {
+        // вернуть как было
+        clearDeckSlot(character, slotA)
+        clearDeckSlot(character, slotB)
         setDeckSlot(character, slotA, refA.id, refA.rarity)
-        setDeckSlot(character, slotB, refB.id, refB.rarity)
+        if (refB != undefined) { setDeckSlot(character, slotB, refB.id, refB.rarity) }
     }
     return isDeckSlotSet
 }
@@ -419,7 +435,7 @@ function buildDeckSlots(character, total = DECK_CAPACITY) {
             var fixedSlot = new Slot(SlotState.Filled, cardFromRef(fixedRefs[slotIndex]))
             fixedSlot.ref = fixedRefs[slotIndex]
             fixedSlot.fixed = true
-            fixedSlot.ownerIcon = characterIcon(character)
+            fixedSlot.ownerIcon = LockIcon
             array_push(slots, fixedSlot)
             continue
         }

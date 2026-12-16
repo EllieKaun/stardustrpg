@@ -240,40 +240,6 @@ function statusIconFor(effect) {
     return effectIcon(effect)
 }
 
-// returns {x, y, angle, scale} for card index of n, centered under the screen
-function handCardTransform(cardIndex, handSize, hoveredIndex) {
-    // tunables
-    var spread  = 40 // px between card centers
-    var arcLift = 3 // px each card dips toward the ends
-    var arcTilt = 4 // degrees rotation per step from center
-
-    var middleIndex = (handSize - 1) / 2
-    var offsetFromMiddle = cardIndex - middleIndex // signed distance from the middle card
-
-    var baseX = display_get_gui_width() / 2
-    var baseY = display_get_gui_height() - 70
-
-    var transform = {
-        x: baseX + offsetFromMiddle * spread,
-        y: baseY + abs(offsetFromMiddle) * arcLift, // ends dip down → arc
-        angle: -offsetFromMiddle * arcTilt, // fan rotation
-        scale: 1
-    }
-
-    // hovered/selected card overrides: lift, straighten, enlarge
-    if (cardIndex == hoveredIndex) {
-        transform.y -= 20
-        transform.angle = 0
-        transform.scale = 1.25
-    }
-
-    return transform
-}
-
-function drawCardTransformed(card, centerX, centerY, cardWidth, cardHeight, angle, scale, alpha = 1) {
-    drawCardFace(card, centerX, centerY, cardWidth, cardHeight, angle, scale, alpha)
-}
-
 function drawSpriteOutline(sprite, subimage, drawX, drawY, xScale, yScale, angle, outlineColor) {
     gpu_set_fog(true, outlineColor, 0, 0)
     draw_sprite_ext(sprite, subimage, drawX - 1, drawY, xScale, yScale, angle, c_white, 1)
@@ -320,7 +286,7 @@ function drawMenuBadge(badgeX, badgeY, badgeScale, label, hotkey, ballOnLeft, co
     draw_set_halign(fa_center)
     draw_set_valign(fa_middle)
     draw_set_color(colorMain)
-    draw_text_transformed(floor(badgeX + badgeWidth * 0.5 + textShift), floor(badgeY + badgeHeight * 0.5), label, scale, scale, 0)
+    draw_text_transformed(floor(badgeX + badgeWidth * 0.5 + textShift), floor(badgeY + badgeHeight * 0.5 + textInkShift(scale)), label, scale, scale, 0)
 
     var ballCenterX = ballOnLeft ? badgeX : badgeX + badgeWidth
     var ballCenterY = badgeY + badgeHeight * 0.5
@@ -331,7 +297,7 @@ function drawMenuBadge(badgeX, badgeY, badgeScale, label, hotkey, ballOnLeft, co
 
     draw_set_color(colorPanel)
     var hotkeyScale = uiTextScale(hotkey, size.textH, badgeHeight * 0.6)
-    draw_text_transformed(floor(ballCenterX), floor(ballCenterY), hotkey, hotkeyScale, hotkeyScale, 0)
+    draw_text_transformed(floor(ballCenterX), floor(ballCenterY + textInkShift(hotkeyScale)), hotkey, hotkeyScale, hotkeyScale, 0)
 
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)

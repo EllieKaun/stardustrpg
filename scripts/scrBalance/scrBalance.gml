@@ -7,6 +7,7 @@
 #macro NIGHT_GOLD_MULT 1.5 // ×золото за победу и ×штраф за побег в ночном бою
 #macro IGNITE_CHASE_RADIUS 40 // с какого расстояния ignite-враг начинает погоню ночью
 #macro IGNITE_CHASE_SPEED 0.68 // скорость погони 
+#macro IGNITE_VANISH_SPEED 0.03 // как быстро ignite-враг растворяется утром (доля прозрачности за кадр)
 
 // Магазин
 #macro SHOP_CARD_PRICE 100 // цены карты
@@ -69,6 +70,9 @@
 // Максимальное количество игредиентов в лесном наборе
 #macro INGREDIENT_MAX 2 
 
+// Сбор припасов не тратит энергию, мана одинаковая для всех редкостей
+#macro FOREST_GATHER_MANA_COST 6
+
 // Баланс ингредиентов
 #macro INGREDIENT_HEAL_MULT 1.5
 #macro INGREDIENT_DAMAGE_MULT 1.5
@@ -86,6 +90,9 @@
 // Скорость угасания белой вспышки при ударе (за кадр, от 1 до 0)
 #macro HIT_FLASH_DECAY 0.12
 
+// Во сколько раз взрыв сработавшей бомбы крупнее обычного попадания
+#macro BOMB_BLAST_SCALE 2
+
 // Доля здоровья после авто-воскрешения
 #macro REVIVE_HP_SHARE 0.5
 
@@ -96,13 +103,14 @@
 #macro ARCADE_IGNITE_EVERY 10
 #macro ARCADE_START_SLOTS 5
 #macro ARCADE_ENERGY_PER_TURN 2
-#macro ARCADE_POSTBATTLE_RESTORE 0.20
+#macro ARCADE_GROUP_ATTACK_ENERGY 2 // энергия за атаку по группе
+#macro ARCADE_POSTBATTLE_RESTORE 0.20 // доля HP после боя; мана восстанавливается полностью
 #macro ARCADE_ENEMY_CARDS 6
 #macro ARCADE_ENEMY_MULT_MAX 5 // множитель статов врагов в последнем бою
 #macro ARCADE_ENEMY_IGNITE_MULT 1.4 // доп. множитель статов за каждый пройденный ignite-порог (апгрейд колоды)
 #macro ARCADE_ENEMIES_MIN 2
 #macro ARCADE_ENEMIES_MAX 4
-#macro ARCADE_HIGH_REWARD_CHANCE 0.1
+#macro ARCADE_HIGH_REWARD_CHANCE 0.2
 #macro ARCADE_FULLRESTORE_WEIGHT 1
 #macro ARCADE_COMMON_WEIGHT 3
 #macro ARCADE_MIN_DECK 5
@@ -119,9 +127,9 @@ function cardBalance() {
         buff: [4, 6, 8, 10],
         handCharmStat: [1, 2, 3, 4],
         damageMulSingle: [1, 2, 3, 4],
-        damageMulGroup: [1, 1, 2, 3],
+        damageMulGroup: [1, 1.5, 2, 3],
         forestBagIngredients: [1, 1, 2, 2], // Сумка: сколько ингредиентов
-        forestGatherIngredients: [1, 1, 1, 2], // Сбор: сколько ингредиентов
+        forestGatherIngredients: [1, 1, 2, 2], // Сбор: сколько ингредиентов
         provokeDuration: [2, 2, 3, 3], // Зелье провокации: длительность
         flaskEmptyMul: [0.3, 0.4, 0.5, 0.6], // колба: слабый физ. удар
         flaskShield: [8, 12, 16, 20], // колба: щит за цветок

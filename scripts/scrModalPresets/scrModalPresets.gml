@@ -187,6 +187,7 @@ function modalTutorial(steps, onComplete = undefined) {
         )
         if (variable_struct_exists(tutorialStep, "getRect")) {
              page.spotlight = tutorialStep.getRect
+             page.layout = ModalLayout.Avoiding // окно без портрета по умолчанию встаёт в центр и закрывает подсветку
         }
         if (variable_struct_exists(tutorialStep, "advanceWhen")) {
             page.advanceWhen = tutorialStep.advanceWhen
@@ -218,7 +219,7 @@ function modalEnemyInfoRows(target) {
         { text: loc("battle.mp") + string(target.mana) + "/" + string(target.maxMana) }
     ]
     if (variable_instance_exists(target, "bonusHp") && target.bonusHp > 0) {
-        array_push(rows, { text: loc("battle.bonusHp") + string(target.bonusHp) })
+        array_push(rows, { text: loc("battle.bonusHp") + string(target.bonusHp), icon: OverhealthIcon })
     }
     if (variable_instance_exists(target, "kind") && array_length(target.weaknesses) > 0) {
         array_push(rows, { gap: true }, { text: loc("battle.weakness") })
@@ -279,21 +280,115 @@ function modalRewardChoice(subtitle, items) {
     })
 }
 
-function modalCardGrid(subtitle, items) {
+//// Выбор карты для улучшения
+
+function modalCardUpgrade(character, onPick) {
+    var slots = buildDeckSlots(character, deckOf(character).unlocked)
+    var firstSlot = 0
+    var found = false
+    for (var slotIndex = 0; slotIndex < array_length(slots); slotIndex++) {
+        var slot = slots[slotIndex]
+        slot.addable = (slot.state == SlotState.Filled) && !slot.fixed && cardRefCanUpgrade(slot.ref)
+        slot.dimmed = !slot.addable
+        if (slot.addable && !found) {
+            firstSlot = slotIndex
+            found = true
+        }
+    }
+    var panel = createDeckPanel({ tabs: [characterDeckTab(character)], slots: slots })
+    var upgrade = {
+        panel: panel,
+        onPick: onPick,
+        button: undefined,
+        buttonHovered: false
+    }
+    cardUpgradeLayout(upgrade)
+    panel.focused = true
+    panel.cursorRow = firstSlot div panel.cols
+    panel.cursorCol = firstSlot mod panel.cols
+    panel.selectAtCursor()
+
     return modalSpec({
-        tag: "cardGrid",
-        layout: ModalLayout.Center,
-        widthFrac: 1,
-        heightFrac: 0.96,
+        tag: "cardUpgrade",
+        layout: ModalLayout.FullScreen,
         padding: 0,
-        blockGap: 0.02,
         dim: 0.8,
-        pages: [{ blocks: [
-            ModalTitle(loc("ui.victory"), { h: 0.13, size: 1, outline: true }),
-            ModalTitle(subtitle, { h: 0.05, color: c_white, outline: false }),
-            ModalCardGrid(items, { h: 0.75, cols: 4 })
-        ] }]
+        inputGuard: 2,
+        upgrade: upgrade,
+        stepInput: cardUpgradeStep,
+        onClose: function(modalWindow) {
+            var closedPanel = modalWindow.spec.upgrade.panel
+            if (surface_exists(closedPanel.clipSurface)) { surface_free(closedPanel.clipSurface) }
+            closedPanel.clipSurface = -1
+        },
+        pages: [{ blocks: [ModalCustom(cardUpgradeDraw)] }]
     })
+}
+
+function cardUpgradeLayout(upgrade) {
+    var uiScale = guiScale()
+    var guiWidth = display_get_gui_width()
+    var guiHeight = display_get_gui_height()
+    var margin = 8 * uiScale
+    var buttonH = guiHeight * 0.09
+    var panel = upgrade.panel
+    applyDeckPanelStyle(panel, uiScale)
+    panel.w = (guiWidth - margin * 2) * DECK_PANEL_WIDTH_SHARE
+    panel.x = floor((guiWidth - panel.w) / 2)
+    panel.y = margin + panel.tabH
+    panel.h = guiHeight - panel.y - buttonH - margin * 2
+    panel.refreshScroll()
+
+    var buttonW = min(panel.w * 0.6, guiWidth * 0.26)
+    upgrade.button = {
+        x: floor(panel.x + (panel.w - buttonW) / 2),
+        y: floor(panel.y + panel.h + margin),
+        w: buttonW,
+        h: buttonH
+    }
+}
+
+function cardUpgradeCanConfirm(upgrade) {
+    var panel = upgrade.panel
+    if (panel.selectedSlot < 0 || panel.selectedSlot >= array_length(panel.slots)) { return false }
+    return panel.slots[panel.selectedSlot].addable
+}
+
+function cardUpgradeStep(modalWindow, input) {
+    var upgrade = modalWindow.spec.upgrade
+    var panel = upgrade.panel
+    cardUpgradeLayout(upgrade)
+
+    // клик по карте только выбирает её, улучшение подтверждается кнопкой или Enter
+    panel.stepMouse()
+    panel.step()
+    panel.onTabRow = false // вкладка здесь одна, переходить на неё незачем
+
+    var button = upgrade.button
+    upgrade.buttonHovered = pointInRect(input.guiX, input.guiY, button.x, button.y, button.w, button.h)
+    var confirmed = input.confirm || (input.clicked && upgrade.buttonHovered)
+    if (!confirmed || !cardUpgradeCanConfirm(upgrade)) { return }
+
+    modalWindow.close()
+    upgrade.onPick(panel.selectedSlot)
+}
+
+function cardUpgradeDraw(modalWindow, rect) {
+    var upgrade = modalWindow.spec.upgrade
+    cardUpgradeLayout(upgrade)
+    upgrade.panel.draw()
+
+    var outline = max(2, round(guiScale() * 0.5))
+    var button = upgrade.button
+    var enabled = cardUpgradeCanConfirm(upgrade)
+    if (enabled) {
+        drawStretchedOutline(sprDialogConfirm, button.x, button.y, button.w, button.h, upgrade.buttonHovered ? c_white : c_yellow, outline)
+    }
+    draw_sprite_stretched_ext(sprDialogConfirm, 0, button.x, button.y, button.w, button.h, c_white, enabled ? 1 : 0.5)
+    draw_set_halign(fa_center)
+    draw_set_valign(fa_middle)
+    draw_set_color(enabled ? c_white : c_gray)
+    drawUiText(button.x + button.w / 2, button.y + button.h / 2, loc("upgrade.confirm"), button.h * 0.55, button.w * 0.85)
 }
 
 function modalCardChoice(cards, onPick, onEmpty) {

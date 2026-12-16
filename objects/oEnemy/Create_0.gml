@@ -3,6 +3,10 @@ isIgnited = false
 nightIgniteRolled = false
 kind = worldEnemyKind(object_index)
 igniteSprite = worldIgniteSprite(kind)
+normalSprite = sprite_index
+normalMask = mask_index
+wasNight = false // чтобы поймать наступление утра
+vanishing = false // ignite-враг исчезает утром
 
 becomeIgnited = function() {
     isIgnited = true
@@ -10,6 +14,17 @@ becomeIgnited = function() {
         sprite_index = igniteSprite
         mask_index = igniteSprite
     }
+}
+
+// действие на утроы
+endIgniteAtDawn = function() {
+    if (spawnedDynamically) {
+        vanishing = true
+        return
+    }
+    isIgnited = false
+    sprite_index = normalSprite
+    mask_index = normalMask
 }
 my_spawner = noone
 spawnedDynamically = false

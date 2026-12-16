@@ -156,7 +156,8 @@ enum StarriorStates {
     KnockOut,
     Spell,
     Spawn,
-    Dance
+    Dance,
+    Revive // авто-воскрешение
 }
 
 enum CostType {

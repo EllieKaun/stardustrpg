@@ -26,7 +26,7 @@ function createForestGatherCard(rarity = CardsRarity.Default) {
         "Gather Supplies",
         rarity,
         TargetTypes.Self,
-        StarriorStates.Cast, 1,
+        StarriorStates.Cast, 0,
         [ DiscardRandomCardEffect(), GainIngredientEffect(count) ],
         healCard,
         sprForestGatherArt,
@@ -36,6 +36,7 @@ function createForestGatherCard(rarity = CardsRarity.Default) {
         noone
     )
     card.cardSet = CardSet.Forest
+    card.costValueCached = FOREST_GATHER_MANA_COST
     return card
 }
 

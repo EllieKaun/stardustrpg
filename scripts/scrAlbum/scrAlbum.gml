@@ -48,7 +48,7 @@ function albumDrawCard(slot, rect, isSelected) {
         var textW = rect.sw * (CARD_TEXT_W / CARD_ART_W)
         var textH = rect.sh * (CARD_TEXT_H / CARD_ART_H)
         // Как на лице карты: перенос строк + подбор шрифта под область, тёмный текст (область описания белая)
-        var fittedText = fitWrappedText(cardDisplayDesc(card), textW, textH)
+        var fittedText = fitWrappedText(cardDisplayDesc(card), textW, textH, undefined, true)
         draw_set_font(fittedText.font)
         draw_set_halign(fa_center)
         draw_set_valign(fa_middle)

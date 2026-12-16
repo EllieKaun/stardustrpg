@@ -33,6 +33,7 @@ function modalSpec(overrides = {}) {
         drawUnderPanel: undefined,
         drawOverPanel: undefined, 
         advanceWhen: undefined,
+        stepInput: undefined, // свой обработчик ввода вместо курсора по items
         onOpen: undefined,
         onClose: undefined,
         onCancel: undefined
@@ -54,6 +55,12 @@ function modalOpen(spec, overrides = undefined) {
 function modalIsOpen(tag = undefined) {
     if (!instance_exists(oModal)) { return false }
     return oModal.hasWindow(tag)
+}
+
+// Окно открыто или только что закрыто и ещё не вернуло global.uiModal
+function modalHoldsInput() {
+    if (!instance_exists(oModal)) { return false }
+    return array_length(oModal.windows) > 0 || oModal.releasePending
 }
 
 function modalClose(tag = undefined) {
@@ -160,6 +167,11 @@ function ModalWindow(spec) constructor {
         }
         if (input.cancel && self.option("canCancel")) {
             self.cancel()
+            return
+        }
+        var stepInput = self.option("stepInput")
+        if (stepInput != undefined) {
+            stepInput(self, input)
             return
         }
         var advanceWhen = self.option("advanceWhen")
@@ -298,9 +310,10 @@ function modalPanelAvoiding(panelW, panelH, avoidRect, overhang) {
     var gapRight = screenWidth - (avoidRect.x + avoidRect.w)
     var onRight = (gapRight >= gapLeft)
     var sideGap = onRight ? gapRight : gapLeft
-    panel.h = screenHeight * 0.32
+    var sidePadding = screenWidth * 0.03
+    panel.h = max(panelH, screenHeight * 0.32)
     panel.y = (screenHeight - panel.h) * 0.5
-    panel.w = clamp(sideGap - margin * 1.2, screenWidth * 0.22, screenWidth * 0.46)
+    panel.w = clamp(sideGap - sidePadding * 2, screenWidth * 0.22, screenWidth * 0.46)
     panel.x = onRight ? (avoidRect.x + avoidRect.w) + (sideGap - panel.w) * 0.5 : (sideGap - panel.w) * 0.5
     return panel
 }
