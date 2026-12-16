@@ -435,7 +435,7 @@ function buildDeckSlots(character, total = DECK_CAPACITY) {
             var fixedSlot = new Slot(SlotState.Filled, cardFromRef(fixedRefs[slotIndex]))
             fixedSlot.ref = fixedRefs[slotIndex]
             fixedSlot.fixed = true
-            fixedSlot.ownerIcon = characterIcon(character)
+            fixedSlot.ownerIcon = LockIcon
             array_push(slots, fixedSlot)
             continue
         }
