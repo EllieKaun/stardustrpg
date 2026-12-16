@@ -39,7 +39,7 @@ if (intermission.inputGuard > 0) {
     exit
 }
 
-if (ARCADE_CHEATS_ENABLED && keyboard_check_pressed(vk_enter)) {
+if (ARCADE_CHEATS_ENABLED && keyboard_check_pressed(vk_f1)) {
     var cheatLevel = arcadeCheatLevel(cheatBuffer)
     cheatBuffer = ""
     if (cheatLevel > 0 && arcadeCheatSkipTo(cheatLevel)) {

@@ -219,7 +219,7 @@ function createResurrectionCard(rarity = CardsRarity.Default) {
         StarriorStates.Cast,
         1,
         [ ResurrectionEffect(hphealEffect) ],
-        healCard,
+        spCard,
         resurection,
         commonBorder,
         mpCostToken,

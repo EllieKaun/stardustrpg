@@ -109,6 +109,7 @@
 #macro ARCADE_ENEMY_IGNITE_MULT 1.4 // доп. множитель статов за каждый пройденный ignite-порог (апгрейд колоды)
 #macro ARCADE_IGNITE_BOSS_MULT 2
 #macro ARCADE_CHEATS_ENABLED true
+#macro BATTLE_CHEATS_ENABLED true // F1 в бою - карта воскрешения в руку
 #macro ARCADE_ENEMIES_MIN 2
 #macro ARCADE_ENEMIES_MAX 4
 #macro ARCADE_HIGH_REWARD_CHANCE 0.2

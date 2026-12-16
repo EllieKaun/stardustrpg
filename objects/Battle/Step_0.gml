@@ -51,6 +51,16 @@ if (tutorialActive) {
 
 if (modalIsOpen()) { exit }
 
+// Чит
+if (BATTLE_CHEATS_ENABLED && keyboard_check_pressed(vk_f1) && battleState == BattleStates.CharacterPlay
+    && instance_exists(selectedCharacter) && !selectedCharacter.isEnemy) {
+    var cheatHand = selectedCharacter.deck.cardsInHand
+    if (array_length(cheatHand) < MAX_CARDS_IN_HAND) {
+        array_push(cheatHand, cardBuild(global.CardId.resurrection))
+        playCardSelectSound()
+    }
+}
+
 var currentState = stateAt(battleState)
 var stepHook = (currentState != undefined) ? currentState[StateHook.Step] : undefined
 if (stepHook != undefined) {

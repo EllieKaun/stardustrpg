@@ -138,7 +138,7 @@ function cardRegistryInit() {
     registerCard(cardIds.findWeakness, false, CardCategory.Special, function(rarity) { return createCardFindWeaknessSingleTarget(rarity) })
     registerCard(cardIds.summonBuffPuppet, false, CardCategory.Buff, function(rarity){ return createSummonBuffPuppetCard() })
 
-    // Лечебные (хил/мана/снятие статусов/воскрешение)
+    // Лечебные (хил/мана/снятие статусов)
     registerCard(cardIds.instantHealSingleTarget, true, CardCategory.Heal, function(rarity) { return createInstantHealSingleTargetCard(rarity) })
     registerCard(cardIds.instantHealMultiTarget, true, CardCategory.Heal, function(rarity) { return createInstantMultipleTargetsHealCard(rarity) })
     registerCard(cardIds.overtimeHealSingleTarget, true, CardCategory.Heal, function(rarity) { return createOvertimeHealSingleTargetCard(rarity) })
@@ -150,7 +150,7 @@ function cardRegistryInit() {
     registerCard(cardIds.removeFreeze, false, CardCategory.Heal, function(rarity) { return createRemoveStatusFreezeSingleTargetCard(rarity) })
     registerCard(cardIds.removeBleeding, false, CardCategory.Heal, function(rarity) { return createRemoveStatusBleedingSingleTargetCard(rarity) })
     registerCard(cardIds.removeStun, false, CardCategory.Heal, function(rarity) { return createRemoveStatusStunSingleTargetCard(rarity) })
-    registerCard(cardIds.resurrection, false, CardCategory.Heal, function(rarity) { return createResurrectionCard(rarity) })
+
     registerCard(cardIds.summonHealPuppet, false, CardCategory.Heal, function(rarity){ return createSummonHealPuppetCard() })
 
     // Особые
@@ -161,6 +161,7 @@ function cardRegistryInit() {
     registerCard(cardIds.stealCard, false, CardCategory.Special, function(rarity) { return createStealCard(rarity) })
     registerCard(cardIds.drawCard, false, CardCategory.Special, function(rarity) { return createDrawCardCard(rarity) })
     registerCard(cardIds.handCharmStrength, true, CardCategory.Special, function(rarity) { return createHandCharmStrengthCard(rarity) })
+    registerCard(cardIds.resurrection, false, CardCategory.Special, function(rarity) { return createResurrectionCard(rarity) })
     
     // Лесные
     registerCard(cardIds.forestSupplyBag, true, CardCategory.Special,

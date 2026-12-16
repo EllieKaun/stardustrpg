@@ -471,9 +471,9 @@ function modalNearestItem(itemRects, fromIndex, directionX, directionY) {
         var along = deltaX * directionX + deltaY * directionY
         if (along <= 0) { continue }
         var across = abs(deltaX * directionY) + abs(deltaY * directionX)
-        var score = along + across * 2
-        if (score < bestScore) {
-            bestScore = score
+        var scoreLocal = along + across * 2
+        if (scoreLocal < bestScore) {
+            bestScore = scoreLocal
             best = candidate.index
         }
     }

@@ -78,14 +78,14 @@ if (!battleLost && (opponentTurn
                 array_push(ingredientMarks, {
                     ingredients: ingredientsForCard(selectedCharacter, card),
                     x: cardCenterX, y: cardCenterY,
-                    w: drawCardW * scale, h: drawCardH * scale,
+                    width: drawCardW * scale, height: drawCardH * scale,
                     angle: angle
                 })
 
                 // хит-бокс карты для мыши (координаты окна, с учётом наклона)
                 array_push(cardHitRects, {
                     x: cardCenterX, y: cardCenterY,
-                    w: drawCardW * scale, h: drawCardH * scale,
+                    width: drawCardW * scale, height: drawCardH * scale,
                     angle: angle, index: i
                 })
 
@@ -103,7 +103,7 @@ if (!battleLost && (opponentTurn
         }
         for (var markIndex = 0; markIndex < array_length(ingredientMarks); markIndex++) {
             var mark = ingredientMarks[markIndex]
-            drawCardIngredients(mark.ingredients, mark.x, mark.y, mark.w, mark.h, mark.angle)
+            drawCardIngredients(mark.ingredients, mark.x, mark.y, mark.width, mark.height, mark.angle)
         }
         if (handRight > handLeft) {
             tutorialCardsRect = { x: handLeft, y: handTop, width: handRight - handLeft, height: handBottom - handTop }

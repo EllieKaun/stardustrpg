@@ -566,6 +566,7 @@ function arcadeRaiseDeckRarity() {
 }
 
 function arcadeCheatLevel(buffer) {
+    buffer = string_replace_all(string_lower(buffer), "дмд", "lvl")
     var pos = string_last_pos("lvl", buffer)
     if (pos == 0) { return -1 }
     var digits = string_delete(buffer, 1, pos + 2)
@@ -586,7 +587,8 @@ function arcadeCheatSkipTo(battleNumber) {
             if (kind == 2) { arcadeRaiseLowestCard() } else { arcadeHighReward(kind).apply() }
         } else {
             var options = arcadeRollRewardOptions(2)
-            options[irandom(array_length(options) - 1)].apply()
+            var reward = options[irandom(array_length(options) - 1)]
+            if (reward[$ "deferAfter"] ?? false) { arcadeRaiseLowestCard() } else { reward.apply() }
         }
     }
     arcade.lastOutcome = ArcadeOutcome.Win
