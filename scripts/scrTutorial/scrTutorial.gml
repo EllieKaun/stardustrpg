@@ -33,8 +33,8 @@ function drawTutorialSpotlight(rect) {
     var padding = max(4, screenHeight * 0.012)
     var spotlightLeft = rect.x - padding
     var spotlightTop = rect.y - padding
-    var spotlightRight = rect.x + rect.w + padding
-    var spotlightBottom = rect.y + rect.h + padding
+    var spotlightRight = rect.x + rect.width + padding
+    var spotlightBottom = rect.y + rect.height + padding
 
     draw_set_color(c_black)
     draw_set_alpha(0.62)

@@ -29,21 +29,8 @@ if (worldHudVisible()) {
     var guiHeight = display_get_gui_height()
     var goldMargin = guiHeight * 0.03
     var coinH = guiHeight * 0.06
-    var coinScale = coinH / sprite_get_height(CoinIcon)
-    var coinW = sprite_get_width(CoinIcon) * coinScale
-    var coinCenterX = guiWidth - goldMargin - coinW * 0.5
-    var coinCenterY = goldMargin + coinH * 0.5
-    draw_sprite_ext(CoinIcon, 0, coinCenterX, coinCenterY, coinScale, coinScale, 0, c_white, 1)
-
-    var goldStr = string(getGold())
-    draw_set_halign(fa_right)
-    draw_set_valign(fa_middle)
-    draw_set_color(c_black)
-    var goldScale = uiTextScale(goldStr, coinH * 0.9, guiWidth * 0.15)
-    var goldX = coinCenterX - coinW * 0.5 - goldMargin * 0.4
-    draw_text_transformed(goldX + goldScale, coinCenterY + goldScale, goldStr, goldScale, goldScale, 0)
-    draw_set_color(c_white)
-    draw_text_transformed(goldX, coinCenterY, goldStr, goldScale, goldScale, 0)
+    var goldLeft = guiWidth * 0.75
+    drawPriceTag(goldLeft, goldMargin, guiWidth - goldMargin - goldLeft, coinH, getGold(), { align: fa_right, shadow: true })
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)
 }

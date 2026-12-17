@@ -12,6 +12,7 @@ if (!instance_exists(oDragManager)) {
 randomize()
 
 arcadeState = ArcadeState.Resume
+cheatBuffer = ""
 
 changeArcadeState = function(newState) {
     if (arcadeState == newState) { return }
@@ -27,25 +28,6 @@ changeArcadeState = function(newState) {
             arcadeOpenResult(false)
         break
     }
-}
-
-intermissionButtons = function() {
-    var guiWidth = display_get_gui_width()
-    var guiHeight = display_get_gui_height()
-    var buttonWidth = guiWidth * 0.26
-    var buttonHeight = guiHeight * 0.12
-    var gap = guiHeight * 0.02
-    var centerX = guiWidth / 2
-    var topY = guiHeight * 0.7
-    var bottomY = topY + buttonHeight + gap
-    return [
-        { action: ArcadeButton.Cards, label: loc("arcade.btnCards"), enabled: true,
-          x: centerX - gap / 2 - buttonWidth, y: topY, w: buttonWidth, h: buttonHeight },
-        { action: ArcadeButton.Next, label: loc("arcade.btnNextBattle"), enabled: arcadeDeckValid(),
-          x: centerX + gap / 2, y: topY, w: buttonWidth, h: buttonHeight },
-        { action: ArcadeButton.Exit, label: loc("arcade.btnExit"), enabled: true,
-          x: centerX - buttonWidth / 2, y: bottomY, w: buttonWidth, h: buttonHeight }
-    ]
 }
 
 openArcadeDeck = function() {
@@ -68,30 +50,8 @@ pressIntermissionButton = function(action) {
     }
 }
 
-// Фокус кнопок для клавиатуры: верхний ряд Cards | Next, снизу Exit
-focusedButton = arcadeDeckValid() ? ArcadeButton.Next : ArcadeButton.Cards
-focusedTopButton = focusedButton
-lastMouseX = device_mouse_x_to_gui(0)
-lastMouseY = device_mouse_y_to_gui(0)
-inputBlockedLastFrame = true
-
-setFocusedButton = function(action) {
-    var buttons = intermissionButtons()
-    if (!buttons[action].enabled) { return }
-    focusedButton = action
-    if (action != ArcadeButton.Exit) { focusedTopButton = action }
-}
-
-moveIntermissionFocus = function(dirX, dirY) {
-    if (dirY > 0 && focusedButton != ArcadeButton.Exit) {
-        setFocusedButton(ArcadeButton.Exit)
-    } else if (dirY < 0 && focusedButton == ArcadeButton.Exit) {
-        setFocusedButton(focusedTopButton)
-        if (focusedButton == ArcadeButton.Exit) { setFocusedButton(ArcadeButton.Cards) }
-    } else if (dirX != 0 && focusedButton != ArcadeButton.Exit) {
-        setFocusedButton((dirX < 0) ? ArcadeButton.Cards : ArcadeButton.Next)
-    }
-}
+inputState = { lastX: -1, lastY: -1 }
+intermission = arcadeIntermissionScreen()
 
 global.uiModal = false
 
