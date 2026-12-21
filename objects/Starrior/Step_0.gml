@@ -13,6 +13,13 @@ if (global.gamePaused) {
 
 if (hitFlash > 0) { hitFlash = max(0, hitFlash - HIT_FLASH_DECAY) }
 
+// Звёзды вокруг выделенного персонажа
+if (isActive) {
+    selectionStarsFrame = (selectionStarsFrame + sprite_get_speed(sprSelectedStarsFront) / game_get_speed(gamespeed_fps)) mod sprite_get_number(sprSelectedStarsFront)
+} else {
+    selectionStarsFrame = 0
+}
+
 if (disappearing) {
     var spriteSpeed = sprite_get_speed(disappearMaskSpr)
     spriteSpeed /= game_get_speed(gamespeed_fps)
