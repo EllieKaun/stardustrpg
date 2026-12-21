@@ -566,7 +566,7 @@ function arcadeRaiseDeckRarity() {
 }
 
 function arcadeCheatKeyChar() {
-    if (!keyboard_check_pressed(vk_anykey) || keyboard_check_pressed(vk_enter)) { return "" }
+    if (!keyboard_check_pressed(vk_anykey) || keyboard_check_pressed(ord("Y"))) { return "" }
     if (keyboard_check_pressed(ord("L"))) { return "l" }
     if (keyboard_check_pressed(ord("V"))) { return "v" }
     for (var i = 0; i <= 9; i++) {

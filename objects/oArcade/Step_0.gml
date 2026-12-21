@@ -41,11 +41,13 @@ if (intermission.inputGuard > 0) {
     exit
 }
 
-if (ARCADE_CHEATS_ENABLED && keyboard_check_pressed(vk_f1)) {
+if (ARCADE_CHEATS_ENABLED && keyboard_check_pressed(ord("Y"))) {
     var cheatLevel = arcadeCheatLevel(cheatBuffer)
     cheatBuffer = ""
-    if (cheatLevel > 0 && arcadeCheatSkipTo(cheatLevel)) {
-        intermission.cursor = arcadeDeckValid() ? ArcadeButton.Next : ArcadeButton.Cards
+    if (cheatLevel > 0) {
+        if (arcadeCheatSkipTo(cheatLevel)) {
+            intermission.cursor = arcadeDeckValid() ? ArcadeButton.Next : ArcadeButton.Cards
+        }
         exit
     }
 }
