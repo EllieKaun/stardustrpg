@@ -9,6 +9,11 @@ if (disappearing) {
 
 draw_sprite_stretched(shadow, 0, bbox_left - 1, bbox_bottom - 1, bbox_right - bbox_left + 2, 3)
 
+// Звёзды за персонажем (задняя половина орбиты)
+if (isActive) {
+    draw_sprite(sprSelectedStarsBack, floor(selectionStarsFrame), x, y)
+}
+
 if (isActive) {
     drawSpriteOutline(sprite_index, image_index, x, y, image_xscale, image_yscale, image_angle, c_yellow)
 }
@@ -19,6 +24,10 @@ if (hitFlash > 0) {
     shader_reset()
 } else {
     draw_self()
+}
+// Звёзды перед персонажем (передняя половина орбиты)
+if (isActive) {
+    draw_sprite(sprSelectedStarsFront, floor(selectionStarsFrame), x, y)
 }
 // Стрелка над активным врагом
 if (isActive && isEnemy) {

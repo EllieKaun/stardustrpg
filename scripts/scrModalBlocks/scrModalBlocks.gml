@@ -42,7 +42,7 @@ function modalBlockInit() {
             var titleX = modalAlignX(rect, block.align)
             var titleY = rect.y + rect.height * 0.5
             if (block.outline) {
-                drawUiTextOutline(titleX, titleY, text, rect.height * block.size, c_black, max(2, round(guiScale())), rect.width)
+                drawUiTextOutline(titleX, titleY, text, rect.height * block.size, c_black, block[$ "outlineSize"] ?? max(2, round(guiScale())), rect.width)
                 return
             }
             drawUiText(titleX, titleY, text, rect.height * block.size, rect.width)

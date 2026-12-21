@@ -1,5 +1,6 @@
 name = ""
 isActive = false
+selectionStarsFrame = 0 // кадр звёзд вокруг выделенного персонажа
 isTarget = false
 themeColor = c_fuchsia
 

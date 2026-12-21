@@ -131,6 +131,7 @@
   "resources":[
     {"id":{"name":"GameAnalyticsExt","path":"extensions/GameAnalyticsExt/GameAnalyticsExt.yy",},},
     {"id":{"name":"fnPix_16","path":"fonts/fnPix_16/fnPix_16.yy",},},
+    {"id":{"name":"fnPix_20","path":"fonts/fnPix_20/fnPix_20.yy",},},
     {"id":{"name":"fnPix_32","path":"fonts/fnPix_32/fnPix_32.yy",},},
     {"id":{"name":"fnPix_48","path":"fonts/fnPix_48/fnPix_48.yy",},},
     {"id":{"name":"fnPix_64","path":"fonts/fnPix_64/fnPix_64.yy",},},
@@ -635,6 +636,8 @@
     {"id":{"name":"sprSafar","path":"sprites/sprSafar/sprSafar.yy",},},
     {"id":{"name":"sprSafarWalk","path":"sprites/sprSafarWalk/sprSafarWalk.yy",},},
     {"id":{"name":"sprSearchEffect","path":"sprites/sprSearchEffect/sprSearchEffect.yy",},},
+    {"id":{"name":"sprSelectedStarsBack","path":"sprites/sprSelectedStarsBack/sprSelectedStarsBack.yy",},},
+    {"id":{"name":"sprSelectedStarsFront","path":"sprites/sprSelectedStarsFront/sprSelectedStarsFront.yy",},},
     {"id":{"name":"sprSurvivalAura","path":"sprites/sprSurvivalAura/sprSurvivalAura.yy",},},
     {"id":{"name":"sprSurvivalCamp","path":"sprites/sprSurvivalCamp/sprSurvivalCamp.yy",},},
     {"id":{"name":"sprSurvivalGuts","path":"sprites/sprSurvivalGuts/sprSurvivalGuts.yy",},},
