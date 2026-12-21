@@ -332,6 +332,12 @@ function showCardReward(cardStruct, title = loc("ui.newCard")) {
 #macro PARTY_PANEL_HEAD_BOTTOM 69 // низ головы (подбородок), выше головы выходят над панелью
 #macro PARTY_PANEL_BAR_X 69 // левый край хп-маны бара
 #macro PARTY_PANEL_BAR_CENTER_Y 50
+#macro PARTY_BAR_WIDTH 26
+#macro PARTY_BAR_HP_ROWS 4
+#macro PARTY_BAR_MANA_ROWS 2
+#macro PARTY_BAR_HEIGHT (PARTY_BAR_HP_ROWS + PARTY_BAR_MANA_ROWS + 3)
+#macro PARTY_BAR_FRAME_COLOR make_color_rgb(40, 40, 40)
+#macro PARTY_BAR_TEXT_FILL 0.9
 #macro PARTY_PANEL_ENERGY_X 191 // центр шариков энергии
 #macro PARTY_PANEL_ENERGY_Y 19 // центр верхнего шарика
 #macro PARTY_PANEL_ENERGY_STEP 32 // расстояние между шариками
@@ -395,6 +401,61 @@ function drawPartyPanels(party, activeChar) {
     }
 }
 
+function drawPartyBarCells(barX, barY, pixelScale, col1, row1, col2, row2) {
+    draw_rectangle(floor(barX + col1 * pixelScale), floor(barY + row1 * pixelScale),
+        floor(barX + (col2 + 1) * pixelScale) - 1, floor(barY + (row2 + 1) * pixelScale) - 1, false)
+}
+
+function drawPartyBarFill(barX, barY, pixelScale, row1, row2, percent, color) {
+    var innerX1 = floor(barX + pixelScale)
+    var innerX2 = floor(innerX1 + (PARTY_BAR_WIDTH - 2) * pixelScale * percent) - 1
+    if (innerX2 < innerX1) { return }
+    draw_set_color(color)
+    draw_rectangle(innerX1, floor(barY + row1 * pixelScale), innerX2, floor(barY + (row2 + 1) * pixelScale) - 1, false)
+}
+
+function drawPartyBarValue(barX, barY, pixelScale, row1, row2, value, maxValue) {
+    var areaTop = floor(barY + row1 * pixelScale)
+    var areaHeight = floor(barY + (row2 + 1) * pixelScale) - areaTop
+    var prevFont = draw_get_font()
+    uiDrawBlocks([
+        ModalTitle(string(max(0, round(value))) + "/" + string(round(maxValue)), {
+            height: 1,
+            size: PARTY_BAR_TEXT_FILL,
+            outline: true,
+            outlineSize: max(1, round(pixelScale * 0.15))
+        })
+    ], { x: barX + pixelScale, y: areaTop, width: (PARTY_BAR_WIDTH - 2) * pixelScale, height: areaHeight })
+    draw_set_font(prevFont)
+}
+
+function drawPartyHealthManaBar(barX, barY, pixelScale, hp, maxHp, mana, maxMana) {
+    var lastCol = PARTY_BAR_WIDTH - 1
+    var lastRow = PARTY_BAR_HEIGHT - 1
+    var hpTop = 1
+    var hpBottom = PARTY_BAR_HP_ROWS
+    var manaTop = hpBottom + 2
+    var manaBottom = manaTop + PARTY_BAR_MANA_ROWS - 1
+
+    draw_set_color(PARTY_BAR_FRAME_COLOR)
+    drawPartyBarCells(barX, barY, pixelScale, 1, 0, lastCol - 1, 0)
+    drawPartyBarCells(barX, barY, pixelScale, 1, lastRow, lastCol - 1, lastRow)
+    drawPartyBarCells(barX, barY, pixelScale, 0, 1, 0, lastRow - 1)
+    drawPartyBarCells(barX, barY, pixelScale, lastCol, 1, lastCol, lastRow - 1)
+    drawPartyBarCells(barX, barY, pixelScale, 0, hpBottom + 1, lastCol, hpBottom + 1)
+
+    var percentHp = (maxHp > 0) ? clamp(hp / maxHp, 0, 1) : 0
+    var hpColor = (percentHp >= 0.5) ? merge_colour(c_yellow, c_lime, (percentHp - 0.5) / 0.5) : merge_colour(c_red, c_yellow, percentHp / 0.5)
+    drawPartyBarFill(barX, barY, pixelScale, hpTop, hpBottom, percentHp, hpColor)
+
+    var percentMana = (maxMana > 0) ? clamp(mana / maxMana, 0, 1) : 0
+    drawPartyBarFill(barX, barY, pixelScale, manaTop, manaBottom, percentMana, MANA_COLOR)
+
+    drawPartyBarValue(barX, barY, pixelScale, hpTop, hpBottom, hp, maxHp)
+    if (maxMana > 0) { drawPartyBarValue(barX, barY, pixelScale, manaTop, manaBottom, mana, maxMana) }
+    draw_set_color(c_white)
+}
+
 function drawPartyPanelHead(panelX, panelY, panelScale, member) {
     if (!variable_instance_exists(member, "portrait") || !sprite_exists(member.portrait)) { return }
     var head = member.portrait
@@ -426,14 +487,14 @@ function drawPartyPanelBody(panelX, panelY, panelWidth, panelHeight, panelScale,
         draw_sprite_stretched(sprites.frame, 0, panelX, panelY, panelWidth, panelHeight)
     }
 
-    // Хп и мана одним спрайтом healthmanabar, под головой. Пиксель бара - тот же, что у арта боя
+    // Хп и мана под головой
     var barPixelScale = PARTY_PANEL_SPRITE_PIXEL * panelScale
-    var barWidth = sprite_get_width(healthmanabar) * barPixelScale
-    var barHeight = sprite_get_height(healthmanabar) * barPixelScale
+    var barWidth = PARTY_BAR_WIDTH * barPixelScale
+    var barHeight = PARTY_BAR_HEIGHT * barPixelScale
     var barX = floor(panelX + PARTY_PANEL_BAR_X * panelScale)
     var barY = floor(panelY + PARTY_PANEL_BAR_CENTER_Y * panelScale - barHeight * 0.5)
-    drawHealthBarMana(barX, barY, barWidth, barHeight, member.displayHp, member.maxHp,
-        member.displayMana, member.maxMana, barPixelScale)
+    drawPartyHealthManaBar(barX, barY, barPixelScale, member.displayHp, member.maxHp,
+        member.displayMana, member.maxMana)
 
     // Энергия
     var energyX = panelX + PARTY_PANEL_ENERGY_X * panelScale
@@ -456,9 +517,8 @@ function drawPartyPanelBody(panelX, panelY, panelWidth, panelHeight, panelScale,
     // оверхелз — жёлтым за правой рамкой бара
     if (variable_instance_exists(member, "bonusHp") && member.bonusHp > 0 && member.maxHp > 0) {
         var overFrac = clamp(member.bonusHp / member.maxHp, 0, 1)
-        var hpRows = barHeight / barPixelScale - 4
         var hpTop = floor(barY + barPixelScale)
-        var hpBottom = floor(barY + (1 + hpRows) * barPixelScale) - 1
+        var hpBottom = floor(barY + (1 + PARTY_BAR_HP_ROWS) * barPixelScale) - 1
         var overStart = floor(barX + barWidth)
         var overEnd = floor(overStart + barWidth * overFrac)
         draw_set_color(c_yellow)
