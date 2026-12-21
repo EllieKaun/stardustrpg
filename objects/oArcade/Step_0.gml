@@ -3,9 +3,11 @@ appSurfaceSyncToWindow()
 if (arcadeState != ArcadeState.Intermission) { exit }
 
 if (ARCADE_CHEATS_ENABLED) {
-    var typed = cheatBuffer + keyboard_string
-    keyboard_string = ""
-    cheatBuffer = string_copy(typed, max(1, string_length(typed) - 11), 12)
+    var typedChar = arcadeCheatKeyChar()
+    if (typedChar != "") {
+        var typed = cheatBuffer + typedChar
+        cheatBuffer = string_copy(typed, max(1, string_length(typed) - 11), 12)
+    }
 }
 
 var deckOk = arcadeDeckValid()

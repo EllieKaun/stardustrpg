@@ -565,6 +565,17 @@ function arcadeRaiseDeckRarity() {
     }
 }
 
+function arcadeCheatKeyChar() {
+    if (!keyboard_check_pressed(vk_anykey) || keyboard_check_pressed(vk_enter)) { return "" }
+    if (keyboard_check_pressed(ord("L"))) { return "l" }
+    if (keyboard_check_pressed(ord("V"))) { return "v" }
+    for (var i = 0; i <= 9; i++) {
+        if (keyboard_check_pressed(ord(string(i))) || keyboard_check_pressed(vk_numpad0 + i)) { return string(i) }
+    }
+    if (keyboard_check_pressed(vk_shift) || keyboard_check_pressed(vk_control) || keyboard_check_pressed(vk_alt)) { return "" }
+    return "_"
+}
+
 function arcadeCheatLevel(buffer) {
     buffer = string_replace_all(string_lower(buffer), "дмд", "lvl")
     var pos = string_last_pos("lvl", buffer)
