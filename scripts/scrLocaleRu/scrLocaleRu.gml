@@ -110,6 +110,7 @@ function locDefineRu() {
     translations[$ "battle.waiting"] = "Ожидание..."
     translations[$ "battle.stunnedSuffix"] = " оглушён..."
     translations[$ "battle.stunned"] = "ОГЛУШЕН"
+    translations[$ "battle.weak"] = "СЛАБОСТЬ"
     translations[$ "battle.name"] = "Имя: "
     translations[$ "battle.hp"] = "ЗДОРОВЬЕ: "
     translations[$ "battle.mp"] = "МАНА: "

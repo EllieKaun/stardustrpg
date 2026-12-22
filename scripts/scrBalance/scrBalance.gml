@@ -43,6 +43,9 @@
 #macro WEAK_SPOT_IMPACT_DIM 0.55 // затемнение экрана атаки
 #macro WEAK_SPOT_DAMAGE_TEXT_SCALE 1.8 // увеличение текста урона при попадании в слабое место
 #macro STUN_LABEL_TEXT_SCALE 0.6 // уменьшение текста стана при попадании
+#macro WEAK_LABEL_TEXT_SCALE 0.5
+#macro WEAK_LABEL_GAP 3
+#macro WEAK_LABEL_COLOR c_yellow
 
 #macro CARD_MANA_COST_MULTIPLIER 2 // TODO: избавиться
 

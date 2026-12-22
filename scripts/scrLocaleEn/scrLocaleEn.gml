@@ -110,6 +110,7 @@ function locDefineEn() {
     translations[$ "battle.waiting"] = "Waiting..."
     translations[$ "battle.stunnedSuffix"] = " is stunned..."
     translations[$ "battle.stunned"] = "STUNNED"
+    translations[$ "battle.weak"] = "WEAK"
     translations[$ "battle.name"] = "Name: "
     translations[$ "battle.hp"] = "HP: "
     translations[$ "battle.mp"] = "MP: "

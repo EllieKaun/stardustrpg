@@ -170,7 +170,7 @@ function applyDamage(value, big = false) {
     }
     var spawnX = irandom_range(bbox_left, bbox_right)
     var spawnY = irandom_range(bbox_top, bbox_bottom)
-    drawDamageNumber(spawnX, spawnY, value, c_red, 0, big ? WEAK_SPOT_DAMAGE_TEXT_SCALE : 1)
+    drawDamageNumber(spawnX, spawnY, value, c_red, 0, big ? WEAK_SPOT_DAMAGE_TEXT_SCALE : 1, big ? loc("battle.weak") : "")
 }
 
 function applyHeal(value) {
