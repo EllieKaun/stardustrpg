@@ -33,6 +33,7 @@
 
 // Слабые места
 #macro WEAKNESS_DAMAGE_MODIFIER 1.0 // модификатор урона (слабость увеличение, сила уменьшение)
+#macro STRENGTH_DAMAGE_MODIFIER 0.5
 #macro NEGATIVE_EFFECT_MIN_DURATION 2 // минимальная длительность негативных эффектов
 
 // Анимация появления удара по слабым местам

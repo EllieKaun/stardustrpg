@@ -333,6 +333,23 @@ function arcadeRollRewardOptions(count) {
     return rewards
 }
 
+function arcadeRollBattleRewards() {
+    var rewards = arcadeRollRewardOptions(2)
+    var seenLabels = []
+    for (var rewardIndex = 0; rewardIndex < array_length(rewards); rewardIndex++) {
+        array_push(seenLabels, rewards[rewardIndex].label)
+    }
+    var attempts = 0
+    while (attempts < 100) {
+        attempts++
+        var cardReward = arcadeCommonReward("card")
+        if (array_contains(seenLabels, cardReward.label)) { continue }
+        array_push(rewards, cardReward)
+        break
+    }
+    return rewards
+}
+
 function arcadeOpenRewardChoice() {
     if (arcadeData().arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
         var highKinds = arcadeHighRewardKinds()
@@ -344,7 +361,7 @@ function arcadeOpenRewardChoice() {
         return
     }
     random_set_seed(arcadeData().arcade.rewardSeed)
-    var rewards = arcadeRollRewardOptions(2)
+    var rewards = arcadeRollBattleRewards()
     randomize()
     arcadeOpenRewards(loc("arcade.rewardTitle"), rewards)
 }
@@ -605,7 +622,7 @@ function arcadeCheatSkipTo(battleNumber) {
             var kind = kinds[irandom(array_length(kinds) - 1)]
             if (kind == 2) { arcadeRaiseLowestCard() } else { arcadeHighReward(kind).apply() }
         } else {
-            var options = arcadeRollRewardOptions(2)
+            var options = arcadeRollBattleRewards()
             var reward = options[irandom(array_length(options) - 1)]
             if (reward[$ "deferAfter"] ?? false) { arcadeRaiseLowestCard() } else { reward.apply() }
         }

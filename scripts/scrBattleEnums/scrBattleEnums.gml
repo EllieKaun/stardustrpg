@@ -85,7 +85,8 @@ enum StatusNames {
     Weakening,
     Deflect,
     Poison,
-    Provoke
+    Provoke,
+    StarEnergy
 }
 
 enum ModifiersToBuff {

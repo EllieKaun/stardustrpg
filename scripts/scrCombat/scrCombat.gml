@@ -85,6 +85,7 @@ function updateDefensiveEffects(character) {
 // шанс наложения статуса на цель: базовый + бонус, если цель слаба к этому статусу 
 function effectChanceFor(target, effect) {
     if (!variable_instance_exists(effect, "chance")) { return 1 } 
+    if (checkIfHasStrengths(target, effect)) { return 0 }
     var chance = effect.chance
     if (checkIfHasWeaknesses(target, effect)) { chance = 1 }
     return clamp(chance, 0, 1)
@@ -98,6 +99,7 @@ function casterIsIgnited(caster) {
 
 function effectChanceForCaster(caster, target, effect) {
     if (!variable_instance_exists(effect, "chance")) { return 1 }
+    if (checkIfHasStrengths(target, effect)) { return 0 }
     var base = casterIsIgnited(caster) ? caster.igniteEffectChance : effect.chance
     if (checkIfHasWeaknesses(target, effect)) {
         base = 1
@@ -164,6 +166,10 @@ function executeEffect(effect, caster, targets) {
 function checkIfHasStrengths(target, effect) {
     if (variable_instance_exists(effect, "statusName")
         && array_contains(target.strengths, effect.statusName)) {
+        return true
+    }
+    if (variable_instance_exists(effect, "weaknessElement")
+        && array_contains(target.strengths, effect.weaknessElement)) {
         return true
     }
     return false
@@ -523,7 +529,7 @@ function mitigateDamage(target, effect, rawDamage) {
     if (checkIfHasEffectType(target, EffectTypes.Weakening)) { modifier += 0.1 }
     // Слабые места: сила (−); слабость к стихии входящего эффекта (+);
     // и доп. урон, пока цель В СОСТОЯНИИ, к которому слаба (+).
-    if (checkIfHasStrengths(target, effect)) { modifier -= WEAKNESS_DAMAGE_MODIFIER }
+    if (checkIfHasStrengths(target, effect)) { modifier -= STRENGTH_DAMAGE_MODIFIER }
     if (checkIfHasWeaknesses(target, effect)) { modifier += WEAKNESS_DAMAGE_MODIFIER }
     modifier += weakStateDamageBonus(target)
 

@@ -465,6 +465,11 @@ function DamageEffect(damageType, value, sprite = attackEffect, sound = PhysicaD
              timing: Timing.Instant, sprite: sprite, sound: sound }
 }
 
+function StarEnergyDamage(effect) {
+    effect.weaknessElement = StatusNames.StarEnergy
+    return effect
+}
+
 function HandScalingDamageEffect(damageType, baseValue, handScaling,
     sprite = attackEffect, sound = PhysicaDamage) {
     var effect = DamageEffect(damageType, baseValue, sprite, sound)
