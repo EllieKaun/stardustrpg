@@ -274,6 +274,32 @@ function stepWeakSpotImpact() {
     }
 }
 
+function stepEnemyCardPlayed() {
+    return {
+        list: [],
+        start: function(ctx) {
+            self.list = []
+            if (!ctx.caster.isEnemy) { return }
+            var targets = is_array(ctx.targets) ? ctx.targets : [ctx.targets]
+            for (var i = 0; i < array_length(targets); i++) {
+                var target = targets[i]
+                if (!instance_exists(target) || target.isKO()) { continue }
+                target.cardPlayedFrame = 0
+                array_push(self.list, target)
+            }
+            // Тот же звук, что при розыгрыше карты героем - один раз на карту, даже если целей несколько
+            if (array_length(self.list) > 0) { playCardPlaySound() }
+        },
+        update: function(ctx) {
+            for (var i = 0; i < array_length(self.list); i++) {
+                var target = self.list[i]
+                if (instance_exists(target) && target.cardPlayedFrame >= 0) { return false }
+            }
+            return true
+        }
+    }
+}
+
 function cardPlaySequence(card, caster, targets) {
     return [
         // 1) разыгрывание карты
@@ -287,6 +313,8 @@ function cardPlaySequence(card, caster, targets) {
                 removeCardFromHand(ctx.caster, ctx.card)
             }
         }),
+
+        stepEnemyCardPlayed(),
 
         // 2) импакт по слабому месту
         stepWeakSpotImpact(),

@@ -24,4 +24,5 @@ if (move == undefined) {
     return 
 }
 
+opponentPlay = { actor: actor, card: move.card } // для подписи над столом
 playCard(move.card, actor, move.target)

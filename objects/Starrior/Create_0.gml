@@ -40,6 +40,7 @@ strengths = []
 effectNotifications = []
 reviveCharges = 0 // запас авто-воскрешений
 spriteActionRevive = ressurection
+cardPlayedFrame = -1
 hitFlash = 0 // сила белой вспышки при ударе, 1 -> 0
 hitFlashUniform = shader_get_uniform(shHitFlash, "u_flash")
 ingredients = [] // ингредиенты

@@ -109,6 +109,7 @@ function locDefineRu() {
     translations[$ "battle.fleeLose"] = "Вы потеряете золото: "
     translations[$ "battle.fleeStay"] = "ОСТАТЬСЯ"
     translations[$ "battle.waiting"] = "Ожидание..."
+    translations[$ "battle.opponentPlays"] = "разыгрывает"
     translations[$ "battle.stunnedSuffix"] = " оглушён..."
     translations[$ "battle.stunned"] = "ОГЛУШЕН"
     translations[$ "battle.weak"] = "СЛАБОСТЬ"
