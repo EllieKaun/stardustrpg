@@ -103,6 +103,7 @@ heroes = []
 enemies = []
 playOrder = []
 selectedCharacter = noone
+opponentPlay = undefined // { actor, card } - какую карту разыграл враг или кукла, для подписи над столом
 selectedCharacterNumber = -1
 
 selectedTarget = noone

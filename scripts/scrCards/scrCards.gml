@@ -287,6 +287,8 @@ function stepEnemyCardPlayed() {
                 target.cardPlayedFrame = 0
                 array_push(self.list, target)
             }
+            // Тот же звук, что при розыгрыше карты героем - один раз на карту, даже если целей несколько
+            if (array_length(self.list) > 0) { playCardPlaySound() }
         },
         update: function(ctx) {
             for (var i = 0; i < array_length(self.list); i++) {

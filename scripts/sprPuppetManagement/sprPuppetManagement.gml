@@ -114,5 +114,6 @@ function runPuppetTurn(puppet) {
         return 
     }
 
+    if (instance_exists(Battle)) { Battle.opponentPlay = { actor: puppet, card: move.card } } // для подписи над столом
     playCard(move.card, puppet, move.target)
 }

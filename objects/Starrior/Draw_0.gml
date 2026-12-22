@@ -141,5 +141,5 @@ if (showHealthBar && !isKO() && bonusHp > 0) {
 }
 
 if (cardPlayedFrame >= 0) {
-    draw_sprite(sprEnemyCardPlayed, floor(cardPlayedFrame), (bbox_left + bbox_right) * 0.5, bbox_top)
+    draw_sprite_ext(sprEnemyCardPlayed, floor(cardPlayedFrame), x, y, image_xscale, image_yscale, 0, c_white, 1)
 }

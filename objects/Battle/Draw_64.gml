@@ -38,10 +38,26 @@ if (!battleLost && (opponentTurn
     var waitLabel = (hasSelected && battleState == BattleStates.StunnedTurn) 
                     ? unitDisplayName(selectedCharacter.name) + loc("battle.stunnedSuffix")
                     : loc("battle.waiting")
-    drawUiText(cardDeskStartX + cardDeskWidth / 2, 
-            cardDeskStartY + cardDeskHeight / 2, 
-            waitLabel, 
-            cardDeskHeight * 0.18)
+    var deskCenterX = cardDeskStartX + cardDeskWidth / 2
+    var deskCenterY = cardDeskStartY + cardDeskHeight / 2
+    var showPlay = (is_struct(opponentPlay) && hasSelected && opponentPlay.actor == selectedCharacter
+                    && battleState != BattleStates.StunnedTurn)
+    if (showPlay) {
+        // *иконка врага* разыгрывает *карта*
+        var playIcon = enemyIconSprite(selectedCharacter)
+        var playText = " " + loc("battle.opponentPlays") + " " + cardDisplayName(opponentPlay.card)
+        var iconSize = (playIcon != noone) ? floor(cardDeskHeight * 0.3) : 0
+        var textScale = uiTextScale(playText, cardDeskHeight * 0.18, cardDeskWidth * 0.9 - iconSize)
+        var rowWidth = iconSize + string_width(playText) * textScale
+        var rowLeft = floor(deskCenterX - rowWidth / 2)
+        if (playIcon != noone) {
+            draw_sprite_stretched(playIcon, 0, rowLeft, floor(deskCenterY - iconSize / 2), iconSize, iconSize)
+        }
+        draw_set_halign(fa_left)
+        draw_text_transformed(floor(rowLeft + iconSize), floor(deskCenterY), playText, textScale, textScale, 0)
+    } else {
+        drawUiText(deskCenterX, deskCenterY, waitLabel, cardDeskHeight * 0.18)
+    }
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)
 } else if (!battleLost) {

@@ -198,6 +198,27 @@ function flowerVariant(rarity) {
     }
 }
 
+// Иконка врага для подписи «*иконка* разыгрывает *карта*» - по спрайту ожидания (огненные варианты свои)
+function enemyIconSprite(unit) {
+    if (!instance_exists(unit)) { return noone }
+    switch (unit.spriteActionIdle) {
+        case sprCrackerNutIdle: return sprEnemyIconCrackerNut
+        case sprCrackerNutIgniteIdle: return sprEnemyIconCrackerNutIgnite
+        case HealLeafIdle: return sprEnemyIconLeaf
+        case sprLeafIgniteIdle: return sprEnemyIconLeafIgnite
+        case sprMushroomIdle: return sprEnemyIconMushroom
+        case sprMushroomIgniteIdle: return sprEnemyIconMushroomIgnite
+        case sprPowerFlowerIdle: return sprEnemyIconFlower
+        case sprPowerFlowerIgniteIdle: return sprEnemyIconFlowerIgnite
+        case MasterPuppetIdle: return sprEnemyIconPuppetMaster
+        case scrWarriorPuppetIdle: return sprEnemyIconPuppetWarrior
+        case scrWizardPuppetIIdle: return sprEnemyIconPuppetWizard
+        case scrHealerPuppetIdle: return sprEnemyIconPuppetHealer
+        case sprPriestPuppetIdle: return sprEnemyIconPuppetPriest
+    }
+    return noone
+}
+
 function createPuppetMaster() {
     var starrior = createStarrior("Puppet Master",
         MasterPuppetIdle, MasterPuppetAtk, MasterPuppetCast, MasterPuppetCast, MasterPuppetIdle, noone,

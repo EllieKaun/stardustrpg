@@ -167,12 +167,18 @@ function initBattleStates() {
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.Reentrant] = true
-    stateDef[StateHook.OnEnter] = method(self, function() { alarm_set(ENEMYS_TURN, game_get_speed(gamespeed_fps) * 2) })
+    stateDef[StateHook.OnEnter] = method(self, function() {
+        opponentPlay = undefined
+        alarm_set(ENEMYS_TURN, game_get_speed(gamespeed_fps) * 2)
+    })
     battleStates[BattleStates.EnemysTurn] = stateDef
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.Reentrant] = true
-    stateDef[StateHook.OnEnter] = method(self, function() { alarm_set(PUPPET_TURN, game_get_speed(gamespeed_fps) * 2) })
+    stateDef[StateHook.OnEnter] = method(self, function() {
+        opponentPlay = undefined
+        alarm_set(PUPPET_TURN, game_get_speed(gamespeed_fps) * 2)
+    })
     battleStates[BattleStates.PuppetTurn] = stateDef
 
     stateDef = array_create(StateHook.Count, undefined)
