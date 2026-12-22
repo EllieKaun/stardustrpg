@@ -8,7 +8,7 @@ function ArcadeBattleMode(battleIndex) : BattleMode() constructor {
 
     static createHeroes = function() { return [arcadeBuildHero()] }
     static enemyStatMult = function() { return arcadeEnemyStatMult(self.battleIndex) }
-    static igniteStatMult = function() { return { strength: ARCADE_IGNITE_BOSS_MULT, intelligence: ARCADE_IGNITE_BOSS_MULT, hp: ARCADE_IGNITE_BOSS_MULT, maxHp: ARCADE_IGNITE_BOSS_MULT } }
+    static igniteStatMult = function() { return { strength: ARCADE_IGNITE_BOSS_ATK_MULT, intelligence: ARCADE_IGNITE_BOSS_ATK_MULT, hp: ARCADE_IGNITE_BOSS_HP_MULT, maxHp: ARCADE_IGNITE_BOSS_HP_MULT } }
     static onProgress = function() { arcadeOnBattleProgress() }
     static onWin = function() { arcadeOnBattleWon() }
     static onLose = function() { arcadeOnBattleLost() }
@@ -23,14 +23,15 @@ function arcadeIgniteTier(battleIndex) {
 }
 
 function arcadeEnemyStatMult(battleIndex) {
-    var base = lerp(1, ARCADE_ENEMY_MULT_MAX, arcadeProgress(battleIndex))
-    var mult = base * power(ARCADE_ENEMY_IGNITE_MULT, arcadeIgniteTier(battleIndex))
-    return { strength: mult, intelligence: mult, hp: mult, maxHp: mult }
+    var progress = arcadeProgress(battleIndex)
+    var hp = lerp(1, ARCADE_ENEMY_HP_MULT_MAX, progress) * power(ARCADE_ENEMY_HP_TIER_MULT, arcadeIgniteTier(battleIndex))
+    var atk = lerp(1, ARCADE_ENEMY_ATK_MULT_MAX, progress)
+    return { strength: atk, intelligence: atk, hp: hp, maxHp: hp }
 }
 
 function arcadeEnemyCount(battleIndex) {
-    var steps = ARCADE_ENEMIES_MAX - ARCADE_ENEMIES_MIN + 1
-    return min(ARCADE_ENEMIES_MAX, ARCADE_ENEMIES_MIN + floor(arcadeProgress(battleIndex) * steps))
+    var counts = ARCADE_ENEMIES_PER_TIER
+    return counts[min(array_length(counts) - 1, arcadeIgniteTier(battleIndex))]
 }
 
 function arcadeIsIgniteBattle(battleIndex) {
@@ -254,18 +255,8 @@ function arcadeBuildHero() {
     return s
 }
 
-function arcadeEnemyCardRarity(index) {
-    return min(CardsRarity.Epic, index div ARCADE_IGNITE_EVERY)
-}
-
 function arcadeEnemyCreators(index) {
-    var base = enemyComposition(arcadeEnemyCount(index))
-    var rarity = arcadeEnemyCardRarity(index)
-    var wrapped = []
-    for (var i = 0; i < array_length(base); i++) {
-        array_push(wrapped, method({ make: base[i], rarity: rarity }, function() { return make(rarity) }))
-    }
-    return wrapped
+    return enemyComposition(arcadeEnemyCount(index))
 }
 
 // Здоровье сохраняется в боях
@@ -289,6 +280,13 @@ function arcadeOnBattleWon() {
     h.reviveCharges = hero.reviveCharges
     h.hp = min(hero.maxHp, hero.hp + round(hero.maxHp * ARCADE_POSTBATTLE_RESTORE))
     h.mana = hero.maxMana // мана после каждого боя восстанавливается полностью
+
+    if (arcade.battleIndex >= arcade.total) {
+        arcade.rewardPending = false
+        playerDataSave()
+        arcadeAfterReward()
+        return
+    }
 
     if (arcade.battleIndex mod ARCADE_IGNITE_EVERY == 0) {
         h.hp = hero.maxHp
@@ -445,7 +443,7 @@ function arcadeRollRewardCardRef() {
 function arcadeCommonReward(kind) {
     switch (kind) {
         case "stat":
-            var stats = ["maxHp", "maxMana", "strength", "intelligence", "guts", "aura"]
+            var stats = arcadeRewardStats()
             var stat = stats[irandom(array_length(stats) - 1)]
             var statStep = ARCADE_STAT_STEP
             return { label: loc("arcade.statUp_" + stat),
@@ -475,6 +473,16 @@ function arcadeCommonReward(kind) {
                 arcadeGrantRewardCard(ref)
             })}
     }
+}
+
+function arcadeRewardStats() {
+    var offStat = (arcadeData().arcade.character == Characters.Viv) ? "intelligence" : "strength"
+    var stats = []
+    var allStats = ["maxHp", "maxMana", "strength", "intelligence", "guts", "aura"]
+    for (var i = 0; i < array_length(allStats); i++) {
+        if (allStats[i] != offStat) { array_push(stats, allStats[i]) }
+    }
+    return stats
 }
 
 // доступные хай реварды: 0 - слот, 1 - воскрешение, 2 - улучшение карты

@@ -218,7 +218,7 @@ function createResurrectionCard(rarity = CardsRarity.Default) {
         targetType,
         StarriorStates.Cast,
         1,
-        [ ResurrectionEffect(hphealEffect) ],
+        [ ResurrectionEffect(ressurection) ],
         spCard,
         resurection,
         commonBorder,
