@@ -117,7 +117,7 @@ function arcadeExitContext() {
 
 function arcadeMetaLoad() {
     if (!file_exists(ARCADE_META_FILE)) { 
-        return { firaUnlocked: false } 
+        return { firaUnlocked: false, safarUnlocked: false } 
     }
     try {
         var buf = buffer_load(ARCADE_META_FILE)
@@ -127,10 +127,14 @@ function arcadeMetaLoad() {
         if (!variable_struct_exists(meta, "firaUnlocked")) { 
             meta.firaUnlocked = false 
         }
+        if (!variable_struct_exists(meta, "safarUnlocked")) { 
+            meta.safarUnlocked = false 
+        }
         return meta
     } catch (e) { 
         return { 
-            firaUnlocked: false 
+            firaUnlocked: false,
+            safarUnlocked: false
         } 
     }
 }
@@ -147,9 +151,14 @@ function arcadeFiraUnlocked() {
     return arcadeMetaLoad().firaUnlocked 
 }
 
-function arcadeUnlockFira() { 
+function arcadeSafarUnlocked() { 
+    return arcadeMetaLoad().safarUnlocked 
+}
+
+function arcadeRegisterRunWon(character) { 
     var meta = arcadeMetaLoad() 
     meta.firaUnlocked = true
+    if (character == Characters.Fox) { meta.safarUnlocked = true }
     arcadeMetaSave(meta) 
 }
 
@@ -162,6 +171,10 @@ function arcadeBaseStats(character) {
         case Characters.Fox: return { 
             maxHp: 45, 
             maxMana: 50 
+        }
+        case Characters.Safar: return { 
+            maxHp: 55, 
+            maxMana: 40 
         }
         default: return { 
             maxHp: 30, 
@@ -193,6 +206,12 @@ function arcadeStartingDeck(character) {
                     c.instantManaGainSingleTarget, 
                     c.instantHealSingleTarget,
                     c.buffMagicalDamageSingleTarget ]
+        case Characters.Safar:
+            return [c.physicalDamageStunChanceSingleTarget,
+                    c.physicalDamageSingleTarget,
+                    c.magicalDamageSingleTarget,
+                    c.instantHealSingleTarget,
+                    c.buffPhysicalDamageSingleTarget ]
         default:
             return [c.magicalDamageSingleTarget,
                     c.magicalDamageStunChanceSingleTarget,
@@ -224,6 +243,9 @@ function arcadeOpenCharacterSelect() {
     ]
     if (arcadeFiraUnlocked()) {
         array_push(options, { label: loc("arcade.pickFira"), sprite: portraitFira, onSelect: method(undefined, function() { arcadeStartRun(Characters.Fox) }) })
+    }
+    if (arcadeSafarUnlocked()) {
+        array_push(options, { label: loc("arcade.pickSafar"), sprite: portraitSafar, onSelect: method(undefined, function() { arcadeStartRun(Characters.Safar) }) })
     }
     modalOpen(modalPopup(loc("arcade.pickTitle"), [ModalPortraitChoice(options)], [], { canCancel: true }))
 }
@@ -504,8 +526,19 @@ function arcadeRewardStats() {
 
 // доступные хай реварды: 0 - слот, 1 - воскрешение, 2 - улучшение карты
 function arcadeHighRewardKinds() {
-    var canAddSlot = deckOf(arcadeData().arcade.character).unlocked < DECK_CAPACITY
-    return canAddSlot ? [0, 1, 2] : [1, 2]
+    var kinds = []
+    if (deckOf(arcadeData().arcade.character).unlocked < DECK_CAPACITY) { array_push(kinds, 0) }
+    array_push(kinds, 1)
+    if (arcadeDeckCanUpgrade()) { array_push(kinds, 2) }
+    return kinds
+}
+
+function arcadeDeckCanUpgrade() {
+    var deck = deckOf(arcadeData().arcade.character)
+    for (var i = 0; i < array_length(deck.cards); i++) {
+        if (cardRefCanUpgrade(deck.cards[i])) { return true }
+    }
+    return false
 }
 
 function arcadeHighReward(which) {
@@ -528,12 +561,7 @@ function arcadeHighReward(which) {
 
 function arcadeOpenUpgradeChoice() {
     var character = arcadeData().arcade.character
-    var deck = deckOf(character)
-    var canUpgrade = false
-    for (var i = 0; i < array_length(deck.cards); i++) {
-        if (cardRefCanUpgrade(deck.cards[i])) { canUpgrade = true; break }
-    }
-    if (!canUpgrade) {
+    if (!arcadeDeckCanUpgrade()) {
         arcadeGrantRewardCard(arcadeRollRewardCardRef())
         arcadeAfterReward()
         return
@@ -703,7 +731,7 @@ function arcadeOpenResult(won) {
 
 function arcadeEndRun() {
     var a = arcadeData().arcade
-    if (a.battleIndex >= a.total && a.lastOutcome != ArcadeOutcome.Lose) { arcadeUnlockFira() }
+    if (a.battleIndex >= a.total && a.lastOutcome != ArcadeOutcome.Lose) { arcadeRegisterRunWon(a.character) }
     arcadeExitContext()
     if (file_exists(ARCADE_SAVE_FILE)) { file_delete(ARCADE_SAVE_FILE) }
     room_goto(MainMenuRoom)
