@@ -13,6 +13,11 @@ if (global.gamePaused) {
 
 if (hitFlash > 0) { hitFlash = max(0, hitFlash - HIT_FLASH_DECAY) }
 
+if (cardPlayedFrame >= 0) {
+    cardPlayedFrame += sprite_get_number(sprEnemyCardPlayed) / spritePlayFrames(sprEnemyCardPlayed)
+    if (cardPlayedFrame >= sprite_get_number(sprEnemyCardPlayed)) { cardPlayedFrame = -1 }
+}
+
 // Звёзды вокруг выделенного персонажа
 if (isActive) {
     selectionStarsFrame = (selectionStarsFrame + sprite_get_speed(sprSelectedStarsFront) / game_get_speed(gamespeed_fps)) mod sprite_get_number(sprSelectedStarsFront)

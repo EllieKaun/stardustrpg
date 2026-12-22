@@ -357,6 +357,7 @@
     {"id":{"name":"BuffBtn","path":"sprites/BuffBtn/BuffBtn.yy",},},
     {"id":{"name":"buffCard","path":"sprites/buffCard/buffCard.yy",},},
     {"id":{"name":"buffEffect","path":"sprites/buffEffect/buffEffect.yy",},},
+    {"id":{"name":"sprEnemyCardPlayed","path":"sprites/sprEnemyCardPlayed/sprEnemyCardPlayed.yy",},},
     {"id":{"name":"BurnIcon","path":"sprites/BurnIcon/BurnIcon.yy",},},
     {"id":{"name":"burnRemove","path":"sprites/burnRemove/burnRemove.yy",},},
     {"id":{"name":"bush","path":"sprites/bush/bush.yy",},},

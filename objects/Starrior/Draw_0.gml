@@ -139,3 +139,7 @@ if (showHealthBar && !isKO() && bonusHp > 0) {
     draw_rectangle(shieldBarX, shieldBarY - 3, shieldBarX + shieldBarW * shieldFrac, shieldBarY - 1, false)
     draw_set_color(c_white)
 }
+
+if (cardPlayedFrame >= 0) {
+    draw_sprite(sprEnemyCardPlayed, floor(cardPlayedFrame), (bbox_left + bbox_right) * 0.5, bbox_top)
+}
