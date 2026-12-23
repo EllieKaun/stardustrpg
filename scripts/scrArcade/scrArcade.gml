@@ -222,13 +222,16 @@ function arcadeStartingDeck(character) {
 }
 
 function arcadeGrantStartingDeck(character) {
+    var refs = companionStoryFixedRefs(character)
     var ids = arcadeStartingDeck(character)
-    var key = characterKey(character)
-    var firstSlot = deckFixedSlots(character)
-    global.playerData.decks[$ key].unlocked = min(DECK_CAPACITY, firstSlot + ARCADE_START_SLOTS)
     for (var i = 0; i < array_length(ids); i++) {
-        unlockCard(ids[i], CardsRarity.Default, 1)
-        setDeckSlot(character, firstSlot + i, ids[i], CardsRarity.Default)
+        array_push(refs, { id: ids[i], rarity: CardsRarity.Default })
+    }
+    var key = characterKey(character)
+    global.playerData.decks[$ key].unlocked = min(DECK_CAPACITY, array_length(refs) - array_length(ids) + ARCADE_START_SLOTS)
+    for (var i = 0; i < array_length(refs); i++) {
+        unlockCard(refs[i].id, refs[i].rarity, 1)
+        setDeckSlot(character, i, refs[i].id, refs[i].rarity)
     }
 }
 
@@ -432,7 +435,7 @@ function arcadeGrantRewardCard(ref) {
 
 function arcadeDeckCardCount() {
     var hero = arcadeData().arcade.character
-    return deckFixedSlots(hero) + array_length(deckOf(hero).cards)
+    return array_length(deckOf(hero).cards)
 }
 
 function arcadeDeckValid() {

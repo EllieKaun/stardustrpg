@@ -47,6 +47,11 @@ function companionWorldObject(character) {
 }
 
 function companionFixedRefs(character) {
+    if (arcadeIsActive()) { return [] }
+    return companionStoryFixedRefs(character)
+}
+
+function companionStoryFixedRefs(character) {
     var cardIds = global.CardId
     switch (character) {
         case Characters.Safar: return [
