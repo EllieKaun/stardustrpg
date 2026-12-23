@@ -201,9 +201,17 @@ function arcadeStartingDeck(character) {
                     c.buffPhysicalDamageSingleTarget,
                     c.debuffPhysicalProtectionSingleTarget ]
         case Characters.Fox:
-            return [c.instantManaGainSingleTarget]
+            return [c.physicalDamageVampChanceSingleTarget,
+                    c.magicalDamageFreezeChanceSingleTarget,
+                    c.physicalDamageSingleTarget,
+                    c.instantHealSingleTarget,
+                    c.instantManaGainSingleTarget ]
         case Characters.Safar:
-            return [c.instantHealSingleTarget]
+            return [c.physicalDamageSingleTarget,
+                    c.magicalDamageSingleTarget,
+                    c.physicalDamageStunChanceSingleTarget,
+                    c.buffPhysicalDamageSingleTarget,
+                    c.instantHealSingleTarget ]
         default:
             return [c.magicalDamageSingleTarget,
                     c.magicalDamageStunChanceSingleTarget,
@@ -214,16 +222,12 @@ function arcadeStartingDeck(character) {
 }
 
 function arcadeGrantStartingDeck(character) {
-    var refs = companionStoryFixedRefs(character)
     var ids = arcadeStartingDeck(character)
-    for (var i = 0; i < array_length(ids); i++) {
-        array_push(refs, { id: ids[i], rarity: CardsRarity.Default })
-    }
     var key = characterKey(character)
-    global.playerData.decks[$ key].unlocked = min(DECK_CAPACITY, max(array_length(refs), ARCADE_START_SLOTS))
-    for (var i = 0; i < array_length(refs); i++) {
-        unlockCard(refs[i].id, refs[i].rarity, 1)
-        setDeckSlot(character, i, refs[i].id, refs[i].rarity)
+    global.playerData.decks[$ key].unlocked = min(DECK_CAPACITY, max(array_length(ids), ARCADE_START_SLOTS))
+    for (var i = 0; i < array_length(ids); i++) {
+        unlockCard(ids[i], CardsRarity.Default, 1)
+        setDeckSlot(character, i, ids[i], CardsRarity.Default)
     }
 }
 

@@ -210,33 +210,6 @@ function checkIfHasWeaknesses(target, effect) {
     return false
 }
 
-// Находится ли цель в состоянии, к которому она слаба
-// Насколько слабость к статусу усиливает: шанс наложения (доля от базового) и получаемый урон в этом состоянии
-function weaknessProfile(statusName) {
-    switch (statusName) {
-        case StatusNames.Stun: return { chance: 1, stateDamage: 0.1 }
-        case StatusNames.Bomb: return { chance: 1, stateDamage: 0 }
-        case StatusNames.Freeze: return { chance: 0.5, stateDamage: 0.5 }
-        case StatusNames.Burn: return { chance: 0.5, stateDamage: 0.5 }
-    }
-    return { chance: 1, stateDamage: WEAKNESS_DAMAGE_MODIFIER }
-}
-
-// Бонус к получаемому урону, пока цель в состоянии, к которому слаба
-function weakStateDamageBonus(target) {
-    if checkIfHasEffectType(target, EffectTypes.IgnoreWeakness) { return 0 }
-    var bonus = 0
-    var effects = target.effects
-    for (var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
-        var effect = effects[effectIndex]
-        if (variable_instance_exists(effect, "statusName")
-            && array_contains(target.weaknesses, effect.statusName)) {
-            bonus = max(bonus, weaknessProfile(effect.statusName).stateDamage)
-        }
-    }
-    return bonus
-}
-
 function checkIfWeakStateActive(target) {
     if checkIfHasEffectType(target, EffectTypes.IgnoreWeakness) { return false }
     var effects = target.effects
@@ -409,9 +382,8 @@ function executeDamageEffect(
         return
     }
     show_debug_message("damage " + string(damage) )
-    var weakSpotHit = isWeakSpotHit(targets, effect)
-    if (weakSpotHit) { discoverWeaknessesOnHit(targets, effect) }
-    targets.applyDamage(capEnemyDamageToHero(caster, targets, damage), weakSpotHit)
+    if (isWeakSpotHit(targets, effect)) { discoverWeaknessesOnHit(targets, effect) }
+    targets.applyDamage(capEnemyDamageToHero(caster, targets, damage), checkIfHasWeaknesses(targets, effect))
     if (effect[$ "showOnTrigger"] ?? false) { targets.showTriggeredEffect(effect, BOMB_BLAST_SCALE) }
     else { targets.showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1) }
     // Колба цветок + гриб
@@ -527,11 +499,9 @@ function mitigateDamage(target, effect, rawDamage) {
 
     // Слабые места и ослабление как процентные модификаторы урона
     if (checkIfHasEffectType(target, EffectTypes.Weakening)) { modifier += 0.1 }
-    // Слабые места: сила (−); слабость к стихии входящего эффекта (+);
-    // и доп. урон, пока цель В СОСТОЯНИИ, к которому слаба (+).
+    // Слабые места: сила (−); слабость к стихии входящего эффекта (+)
     if (checkIfHasStrengths(target, effect)) { modifier -= STRENGTH_DAMAGE_MODIFIER }
     if (checkIfHasWeaknesses(target, effect)) { modifier += WEAKNESS_DAMAGE_MODIFIER }
-    modifier += weakStateDamageBonus(target)
 
     damage += damage * modifier
     return max(round(damage), 1)
