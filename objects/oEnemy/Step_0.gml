@@ -114,7 +114,7 @@ if (!isChasing && !triggered && shouldWalk) {
 }
 
 if (place_meeting(x, y, leader)) {
-    if (!triggered) {
+    if (!triggered && !battleEntryInProgress()) {
         triggered = true
         global.fightEnemy = id
         global.returningFromBattle = true

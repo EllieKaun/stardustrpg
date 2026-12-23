@@ -1,5 +1,5 @@
 switch (chestState) {
     case ChestState.Opening:
-	   changeChestState(ChestState.Done)
+	   if (!battleEntryInProgress()) { changeChestState(ChestState.Done) }
     break    
 }

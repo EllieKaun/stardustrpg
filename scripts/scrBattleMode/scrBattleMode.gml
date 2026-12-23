@@ -34,6 +34,10 @@ function StoryBattleMode() : BattleMode() constructor {
     }
 }
 
+function battleEntryInProgress() {
+    return instance_exists(oGameController) && oGameController.battleEntryState != BattleEntryState.Idle
+}
+
 // Начать бой, после него вернуться в текущую комнату
 function launchBattle(encounter) {
     global.battleEncounter = encounter

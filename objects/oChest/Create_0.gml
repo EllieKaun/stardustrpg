@@ -42,6 +42,7 @@ doChestAction = function() {
 }
 
 startChestBattle = function() {
+    if (!instance_exists(oGameController) || battleEntryInProgress()) { return }
     var leader = oGameController.selected_character
     global.fightEnemy = noone
     global.returningFromBattle = true
