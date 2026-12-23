@@ -245,31 +245,64 @@ function initEffectRegistry() {
 
     // Провокация
     variable_struct_set(effectsRepository, "Provoke", {
-        onEndOfTurn: function(effect, character) { ingredientAddRandom(character) },
+        onEndOfTurn: function(effect, character) { 
+            ingredientAddRandom(character) 
+        },
     })
 
     // Формы колбы
     variable_struct_set(effectsRepository, "BonusHp", {
         onInstant: function(effect, caster, targets) {
             if (is_array(targets)) {
-                for (var i = 0; i < array_length(targets); i++) { targets[i].applyBonusHp(effect.value) }
-            } else { targets.applyBonusHp(effect.value) }
+                for (var i = 0; i < array_length(targets); i++) { 
+                    targets[i].applyBonusHp(effect.value) 
+                }
+            } else { 
+                targets.applyBonusHp(effect.value) 
+            }
         },
     })
     variable_struct_set(effectsRepository, "ExtendNegative", {
         onInstant: function(effect, caster, targets) {
             if (is_array(targets)) {
-                for (var i = 0; i < array_length(targets); i++) { extendNegativeEffects(targets[i], effect.value) }
-            } else { extendNegativeEffects(targets, effect.value) }
+                for (var i = 0; i < array_length(targets); i++) { 
+                    extendNegativeEffects(targets[i], effect.value) 
+                }
+            } else { 
+                extendNegativeEffects(targets, effect.value) 
+            }
         },
     })
     variable_struct_set(effectsRepository, "RemoveNegative", {
         onInstant: function(effect, caster, targets) {
             if (is_array(targets)) {
-                for (var i = 0; i < array_length(targets); i++) { removeOneNegativeEffect(targets[i]) }
-            } else { removeOneNegativeEffect(targets) }
+                for (var i = 0; i < array_length(targets); i++) { 
+                    removeOneNegativeEffect(targets[i]) 
+                }
+            } else {
+                removeOneNegativeEffect(targets)
+            }
         },
     })
+    
+    variable_struct_set(effectsRepository, "GainParts", {
+        onPlay: function(effect, caster, targets) { 
+            partsAdd(caster, effect.value) 
+        }
+    })
+
+    variable_struct_set(effectsRepository, "RandomHits", {
+        onPlay: function(effect, caster, targets) {
+            var foes = caster.isEnemy ? Battle.heroes : Battle.enemies
+            repeat (effect.hits) {
+                var foe = randomAliveFrom(foes)
+                if (foe == noone) { return }
+                executeDamageEffect(DamageEffect(effect.damageType, effect.value), caster, foe)
+            }
+        }
+    })
+
+    variable_struct_set(effectsRepository, "Armor", { icon: stunned })
 
     variable_struct_set(effectsRepository, "DiscoverWeakness", {
         onInstant: function(effect, caster, targets) {
@@ -326,6 +359,9 @@ function effectKindFromType(type) {
         case EffectTypes.DiscardRandomCard: return "DiscardRandomCard"
         case EffectTypes.AddRandomCards: return "AddRandomCards"
         case EffectTypes.DiscoverWeakness: return "DiscoverWeakness"
+        case EffectTypes.GainParts: return "GainParts"
+        case EffectTypes.RandomHits: return "RandomHits"
+        case EffectTypes.Armor: return "Armor"
         default: return undefined
     }
 }
@@ -663,13 +699,50 @@ function ProvokeEffect(duration) {
 
 // Формы колбы
 function BonusHpEffect(value) {
-    return { type: EffectTypes.BonusHp, value: value, timing: Timing.Instant, sprite: buffEffect }
+    return { 
+        type: EffectTypes.BonusHp, 
+        value: value, 
+        timing: Timing.Instant, 
+        sprite: buffEffect 
+    }
 }
 function ExtendNegativeEffect(turns) {
-    return { type: EffectTypes.ExtendNegative, value: turns, timing: Timing.Instant, sprite: debuffEffect }
+    return { 
+        type: EffectTypes.ExtendNegative, 
+        value: turns, 
+        timing: Timing.Instant, 
+        sprite: debuffEffect 
+    }
 }
 function RemoveNegativeEffect() {
     return { type: EffectTypes.RemoveNegative, timing: Timing.Instant, sprite: hphealEffect }
+}
+
+// Инженерный пак 
+function GainPartsEffect(count = 1) {
+    return { type: EffectTypes.GainParts, value: count, timing: Timing.OnActions }
+}
+
+function RandomHitsEffect(hits, value, damageType = DamageTypes.True) {
+    return { 
+        type: EffectTypes.RandomHits, 
+        hits: hits, 
+        value: value, 
+        damageType: damageType, 
+        timing: Timing.OnActions 
+    }
+}
+
+function ArmorEffect(duration, charges = 1, sprite = buffEffect, sound = MagicBuff) {
+    return {
+        type: EffectTypes.Armor,
+        statusName: StatusNames.Armor,
+        duration: duration,
+        charges: charges,
+        timing: Timing.Overtime,
+        sprite: sprite,
+        sound: sound
+    }
 }
 
 // Чарм

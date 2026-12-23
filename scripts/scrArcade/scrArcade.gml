@@ -451,6 +451,7 @@ function arcadeCardIds() {
     var ids = []
     var allIds = allCardIds()
     for (var cardIndex = 0; cardIndex < array_length(allIds); cardIndex++) {
+        if (cardSetById(allIds[cardIndex]) == CardSet.Engineer) { continue } // пока нет счётчика деталей и графики
         if (!array_contains(excluded, allIds[cardIndex])) { array_push(ids, allIds[cardIndex]) }
     }
     return ids

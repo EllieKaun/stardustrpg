@@ -111,6 +111,16 @@ function initBattleStates() {
                     playCardAnimated(currentCard, selectedCharacter, heroes)
                 } else if (currentCard.target == TargetTypes.Self) {
                     playCardAnimated(currentCard, selectedCharacter, selectedCharacter)
+                } else if (currentCard.target == TargetTypes.RandomEnemy) {
+                    var randomFoe = randomAliveFrom(enemies)
+                    if (randomFoe != noone) { 
+                        playCardAnimated(currentCard, selectedCharacter, randomFoe)
+                    }
+                } else if (currentCard.target == TargetTypes.RandomAlly) {
+                    var randomFriend = randomAliveFrom(heroes)
+                    if (randomFriend != noone) { 
+                        playCardAnimated(currentCard, selectedCharacter, randomFriend) 
+                    }
                 }
             } else {
                 skipTurn()
@@ -208,8 +218,8 @@ function initBattleStates() {
         modalOpen(modalConfirm(
             loc("battle.fleeTitle"),
             loc("battle.fleeLose") + string(battleFleePenalty()),
-            [{ label: loc("battle.fleeStay"), onSelect: backToPlay }, { label: loc("battle.run"), onSelect: flee }],
-            { canCancel: true, onCancel: backToPlay }
+            [{ label: loc("ui.no"), onSelect: backToPlay }, { label: loc("ui.yes"), onSelect: flee }],
+            { canCancel: true, onCancel: backToPlay, textMaxLineHeight: 15 }
         ))
     })
     battleStates[BattleStates.RunConfirm] = stateDef

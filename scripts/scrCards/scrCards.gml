@@ -10,7 +10,8 @@
 // Наборы карт
 enum CardSet {
     Base,
-    Forest
+    Forest,
+    Engineer
 }
 
 function Card(name,
@@ -51,6 +52,7 @@ function Card(name,
     self.costType  = function() { return self.costTypeCached }
     self.costValue = function() { return self.costValueCached }
     self.handCharms = []
+    self.partsCost = 0
 }
 
 function cardHasManaGain(effects) {
@@ -96,6 +98,7 @@ function cardSetBackground(card) {
     var set = variable_struct_exists(card, "cardSet") ? card.cardSet : CardSet.Base
     switch (set) {
         case CardSet.Forest: return sprCardBgLeaf
+        case CardSet.Engineer: return sprCardBgStar
         default: return sprCardBgStar
     }
 }
@@ -188,6 +191,10 @@ function checkIfCanPlayCard(caster, card) {
 
     // Марионетку не призвать, если команда уже держит максимум
     if (cardSummonsPuppet(card) && !canSpawnPuppetFor(caster)) {
+        return false
+    }
+
+    if (card.partsCost > 0 && !partsCanPay(caster, card.partsCost)) {
         return false
     }
 
@@ -343,7 +350,11 @@ function cardPlaySequence(card, caster, targets) {
                         ctx.caster.activeIngredient = ingredientTake(ctx.caster)
                     }
                 }
-
+                //// Части инжереного набора
+                if (ctx.card.partsCost > 0) {
+                    partsSpend(ctx.caster, ctx.card.partsCost)
+                }
+                
                 for (var effectIndex = 0; 
                     effectIndex < array_length(effects); 
                     effectIndex++) {

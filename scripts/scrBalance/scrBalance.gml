@@ -73,6 +73,8 @@
 
 // Максимальное количество игредиентов в лесном наборе
 #macro INGREDIENT_MAX 2 
+#macro PARTS_MAX 9
+#macro ENGINEER_COST_MULT 1.2
 
 // Сбор припасов не тратит энергию, мана одинаковая для всех редкостей
 #macro FOREST_GATHER_MANA_COST 6
@@ -149,6 +151,10 @@ function cardBalance() {
         flaskPoisonValue: [4, 5, 6, 7], // колба: сила яда
         flaskPoisonDur: [2, 2, 3, 3], // колба: длительность яда
         flaskPoisonChance: [0.6, 0.7, 0.8, 0.9], // колба: шанс яда
+        engineerArmorDuration: [2, 2, 3, 3],
+        engineerArmorCharges: [1, 1, 2, 2],
+        engineerCatapultHit: [3, 4, 5, 6],
+        engineerTorpedoHit: [3, 4, 5, 6],
         cost: {
             physicalSingle: [2, 3, 4, 5],
             physicalMulti: [4, 5, 6, 7],

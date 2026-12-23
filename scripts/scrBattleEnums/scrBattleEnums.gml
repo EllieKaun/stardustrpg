@@ -10,7 +10,9 @@ enum TargetTypes {
     AllAllies,
     SingleAllyTarget,
     AllEnemies,
-    Self
+    Self,
+    RandomEnemy,
+    RandomAlly
 }
 
 enum DamageTypes {
@@ -49,7 +51,10 @@ enum EffectTypes {
     ExtendNegative,
     RemoveNegative,
     AddRandomCards,
-    DiscoverWeakness
+    DiscoverWeakness,
+    GainParts,
+    RandomHits,
+    Armor
 }
 
 function effectTypeToString(type) {
@@ -70,6 +75,9 @@ function effectTypeToString(type) {
         case EffectTypes.Deflect: return loc("effect.Deflect")
         case EffectTypes.DrawCard: return loc("effect.DrawCard")
         case EffectTypes.GainIngredient: return loc("effect.GainIngredient")
+        case EffectTypes.GainParts: return loc("effect.GainParts")
+        case EffectTypes.RandomHits: return loc("effect.RandomHits")
+        case EffectTypes.Armor: return loc("effect.Armor")
         default: return loc("effect.Unknown")
     }
 }
@@ -86,7 +94,8 @@ enum StatusNames {
     Deflect,
     Poison,
     Provoke,
-    StarEnergy
+    StarEnergy,
+    Armor
 }
 
 enum ModifiersToBuff {

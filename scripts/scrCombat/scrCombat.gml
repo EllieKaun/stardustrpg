@@ -14,8 +14,7 @@ function effectField(effect, fieldName) {
         : undefined
 }
 
-// Считаем эффекты одинаковыми, если совпадает тип и уточнения:
-// статус (Burn/Freeze...), модификатор баффа/дебаффа, цель временной слабости
+// Считаем эффекты одинаковыми, если совпадает тип и какие-то детали
 function effectsMatch(effectA, effectB) {
     if (effectField(effectA, "type") != effectField(effectB, "type")) { return false }
     if (effectField(effectA, "statusName") != effectField(effectB, "statusName")) { return false }
@@ -45,6 +44,9 @@ function refreshOrPushEffect(target, effect) {
             if (newPower != undefined && newPower > (effectPower(current) ?? 0)) {
                 current.value = effect.value
             }
+            if (variable_instance_exists(effect, "charges")) {
+                current.charges = max(effectField(current, "charges") ?? 0, effect.charges)
+            }
             effects[effectIndex].justApplied = true
             effects[effectIndex].foesActed = false
             return effects[effectIndex]
@@ -62,6 +64,7 @@ function effectIsDefensive(effect) {
     switch (effect.type) {
         case EffectTypes.Provoke:
         case EffectTypes.IgnoreWeakness:
+        case EffectTypes.Armor:
             return true
         case EffectTypes.Buff:
             return effect.buffType == ModifiersToBuff.PhysicalProtection
@@ -154,7 +157,7 @@ function effectApplyStatus(effect, caster, targets) {
     }
 }
 
-// Мгновенный эффект: вызываем onInstant обработчика и сбрасываем выбор цели
+// Мгновенный эффект, вызываем onInstant обработчика и сбрасываем выбор цели
 function executeEffect(effect, caster, targets) {
     runInstant(effect, caster, targets)
     selectedTargetNumber = -1
@@ -162,7 +165,7 @@ function executeEffect(effect, caster, targets) {
     changeBattleState(BattleStates.AfterPlayChecks)
 }
 
-// Сила к стихии/статусу входящего эффекта
+// Сила к данной стихии или статусу входящего эффекта
 function checkIfHasStrengths(target, effect) {
     if (variable_instance_exists(effect, "statusName")
         && array_contains(target.strengths, effect.statusName)) {
@@ -326,12 +329,12 @@ function executeDamageEffect(
         if (is_array(targets)) {
             for (var i = 0; i < array_length(targets); i++) {
                 if (!targets[i].isKO()) {
-                    targets[i].applyDamage(capEnemyDamageToHero(caster, targets[i], trueDamamge))
+                    if (!armorConsume(targets[i])) { targets[i].applyDamage(capEnemyDamageToHero(caster, targets[i], trueDamamge)) }
                     targets[i].showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
                 }
             }
         } else if (!targets.isKO()) {
-            targets.applyDamage(capEnemyDamageToHero(caster, targets, trueDamamge))
+            if (!armorConsume(targets)) { targets.applyDamage(capEnemyDamageToHero(caster, targets, trueDamamge)) }
             targets.showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
         }
         return
@@ -374,13 +377,20 @@ function executeDamageEffect(
     // Ослабление кастера
     if (checkIfHasEffectType(caster, EffectTypes.Weakening)) { damage *= 0.9 }
 
-    // Модификация на стороне ЦЕЛИ: защита (+ баффы и дебаффы), слабости и сопротивления
+    // Модификация на стороне ЦЕЛИ - защита (+ баффы и дебаффы), слабости и сопротивления
     damage = mitigateDamage(targets, effect, damage)
+
+    if (armorConsume(targets)) {
+        targets.showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
+        return
+    }
+
     if (checkIfHasEffectType(targets, EffectTypes.Deflect)) {
         reduceOrRemoveEffectType(targets, EffectTypes.Deflect)
         caster.applyDamage(damage * 2)
         return
     }
+
     show_debug_message("damage " + string(damage) )
     if (isWeakSpotHit(targets, effect)) { discoverWeaknessesOnHit(targets, effect) }
     targets.applyDamage(capEnemyDamageToHero(caster, targets, damage), checkIfHasWeaknesses(targets, effect))
@@ -565,4 +575,29 @@ function removeOneNegativeEffect(target) {
             return
         }
     }
+}
+
+function randomAliveFrom(units) {
+    var alive = []
+    for (var unitIndex = 0; unitIndex < array_length(units); unitIndex++) {
+        if (instance_exists(units[unitIndex]) && !units[unitIndex].isKO()) { 
+            array_push(alive, units[unitIndex]) 
+        }
+    }
+    if (array_length(alive) == 0) { 
+        return noone 
+    }
+    return alive[irandom(array_length(alive) - 1)]
+}
+
+function armorConsume(target) {
+    var effects = target.effects
+    for (var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
+        if (effects[effectIndex].type == EffectTypes.Armor) {
+            effects[effectIndex].charges -= 1
+            if (effects[effectIndex].charges <= 0) { array_delete(effects, effectIndex, 1) }
+            return true
+        }
+    }
+    return false
 }
