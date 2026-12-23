@@ -255,20 +255,62 @@ function modalBlockInit() {
             var scaleToGui = guiScale()
             var lineHeight = block.lineHeight * scaleToGui
             var textHeight = lineHeight * 0.72
-            var rowY = rect.y
+            var textWidth = rect.width
+            var previousFont = draw_get_font()
+
+            var layout = []
+            var contentHeight = 0
             for (var rowIndex = 0; rowIndex < array_length(block.rows); rowIndex++) {
                 var row = block.rows[rowIndex]
                 if (row[$ "gap"] ?? false) {
-                    rowY += lineHeight * 0.5
+                    contentHeight += lineHeight * 0.5
                     continue
                 }
-                draw_set_color(row[$ "color"] ?? c_white)
+                var entry = { row: row, y: contentHeight, height: lineHeight, fitted: undefined }
                 if (row[$ "wrap"] ?? false) {
-                    var fitted = fitWrappedText(row.text, rect.width, lineHeight * 2, textHeight)
-                    var previousFont = draw_get_font()
-                    draw_set_font(fitted.font)
-                    draw_text_transformed(floor(rect.x), floor(rowY), fitted.text, fitted.scale, fitted.scale, 0)
-                    rowY += string_height(fitted.text) * fitted.scale + 2 * scaleToGui
+                    entry.fitted = fitWrappedText(row.text, textWidth, lineHeight * 2, textHeight)
+                    draw_set_font(entry.fitted.font)
+                    entry.height = string_height(entry.fitted.text) * entry.fitted.scale + 2 * scaleToGui
+                    draw_set_font(previousFont)
+                }
+                array_push(layout, entry)
+                contentHeight += entry.height
+            }
+
+            var maxScroll = max(0, contentHeight - rect.height)
+            var scrollY = block[$ "scrollY"] ?? 0
+            if (maxScroll > 0) {
+                var mouseX = device_mouse_x_to_gui(0)
+                var mouseY = device_mouse_y_to_gui(0)
+                var hovered = pointInRect(mouseX, mouseY, rect.x, rect.y, rect.width, rect.height)
+                if (hovered) {
+                    if (mouse_wheel_down()) { scrollY += lineHeight * 2 }
+                    if (mouse_wheel_up()) { scrollY -= lineHeight * 2 }
+                }
+                if (keyboard_check(vk_down) || keyboard_check(ord("S"))) { scrollY += lineHeight * 0.25 }
+                if (keyboard_check(vk_up) || keyboard_check(ord("W"))) { scrollY -= lineHeight * 0.25 }
+                if (mouse_check_button_pressed(mb_left)) {
+                    block.dragLastY = hovered ? mouseY : undefined
+                }
+                if (mouse_check_button(mb_left) && block[$ "dragLastY"] != undefined) {
+                    scrollY -= mouseY - block.dragLastY
+                    block.dragLastY = mouseY
+                }
+            }
+            scrollY = clamp(scrollY, 0, maxScroll)
+            block.scrollY = scrollY
+
+            var viewTop = rect.y
+            var viewBottom = rect.y + rect.height
+            for (var entryIndex = 0; entryIndex < array_length(layout); entryIndex++) {
+                var entry = layout[entryIndex]
+                var rowY = rect.y + entry.y - scrollY
+                if (rowY < viewTop - 1 || rowY + entry.height > viewBottom + 1) { continue }
+                var row = entry.row
+                draw_set_color(row[$ "color"] ?? c_white)
+                if (entry.fitted != undefined) {
+                    draw_set_font(entry.fitted.font)
+                    draw_text_transformed(floor(rect.x), floor(rowY), entry.fitted.text, entry.fitted.scale, entry.fitted.scale, 0)
                     draw_set_font(previousFont)
                     continue
                 }
@@ -278,13 +320,13 @@ function modalBlockInit() {
                     draw_sprite_stretched(icon, 0, rect.x, rowY, textHeight, textHeight)
                     textX += textHeight + 4 * scaleToGui
                 }
-                drawUiText(textX, rowY, row.text, textHeight, rect.x + rect.width - textX)
-                rowY += lineHeight
+                drawUiText(textX, rowY, row.text, textHeight, rect.x + textWidth - textX)
             }
+
+            draw_set_color(c_white)
         }
     })
 }
-
 
 function modalBlockGap(block) {
     var gap = block[$ "gap"]

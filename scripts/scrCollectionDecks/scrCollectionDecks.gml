@@ -233,7 +233,7 @@ function characterIcon(character) {
     switch (character) {
         case Characters.Lana: return LanaIcon
         case Characters.Viv: return VivIcon
-        case Characters.Safar: return sprCharacterPanelSafarHead
+        case Characters.Safar: return SafarIcon
         case Characters.Fox: return FiraIcon
         default: return noone
     }
