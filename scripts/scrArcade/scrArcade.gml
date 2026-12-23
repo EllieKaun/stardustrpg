@@ -207,11 +207,11 @@ function arcadeStartingDeck(character) {
                     c.instantHealSingleTarget,
                     c.instantManaGainSingleTarget ]
         case Characters.Safar:
-            return [c.physicalDamageSingleTarget,
+            return [c.physicalDamageStunChanceSingleTarget,
                     c.magicalDamageSingleTarget,
                     c.physicalDamageStunChanceSingleTarget,
                     c.buffPhysicalDamageSingleTarget,
-                    c.instantHealSingleTarget ]
+                    c.buffPhysicalDamageSingleTarget ]
         default:
             return [c.magicalDamageSingleTarget,
                     c.magicalDamageStunChanceSingleTarget,
