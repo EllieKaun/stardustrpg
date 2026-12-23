@@ -39,6 +39,7 @@ function cardIdsInit() {
         debuffMagicalProtectionSingleTarget: "debuffMagicalProtectionSingleTarget",
         weaknessMagicalDamageSingleTarget: "weaknessMagicalDamageSingleTarget",
         weaknessPhysicalDamageSingleTarget: "weaknessPhysicalDamageSingleTarget",
+        findWeakness: "findWeakness",
         ignoreWeaknessSingleTarget: "ignoreWeaknessSingleTarget",
 
         // Хил
@@ -147,9 +148,10 @@ function cardRegistryInit() {
     registerCard(cardIds.debuffMagicalProtectionSingleTarget, true, CardCategory.Buff, function(rarity) { return createCardDebuffMagicalProtectionSingleTarget(rarity) })
     registerCard(cardIds.weaknessMagicalDamageSingleTarget, true, CardCategory.Buff, function(rarity) { return createCardCreateTemporaryWeaknessMagicalDamageSingleTarget(rarity) })
     registerCard(cardIds.weaknessPhysicalDamageSingleTarget, true, CardCategory.Buff, function(rarity) { return createCardCreateTemporaryWeaknessPhysicalDamageSingleTarget(rarity) })
+    registerCard(cardIds.findWeakness, false, CardCategory.Special, function(rarity) { return createCardFindWeaknessSingleTarget(rarity) })
     registerCard(cardIds.summonBuffPuppet, false, CardCategory.Buff, function(rarity){ return createSummonBuffPuppetCard() })
 
-    // Лечебные (хил/мана/снятие статусов/воскрешение)
+    // Лечебные (хил/мана/снятие статусов)
     registerCard(cardIds.instantHealSingleTarget, true, CardCategory.Heal, function(rarity) { return createInstantHealSingleTargetCard(rarity) })
     registerCard(cardIds.instantHealMultiTarget, true, CardCategory.Heal, function(rarity) { return createInstantMultipleTargetsHealCard(rarity) })
     registerCard(cardIds.overtimeHealSingleTarget, true, CardCategory.Heal, function(rarity) { return createOvertimeHealSingleTargetCard(rarity) })
@@ -161,7 +163,7 @@ function cardRegistryInit() {
     registerCard(cardIds.removeFreeze, false, CardCategory.Heal, function(rarity) { return createRemoveStatusFreezeSingleTargetCard(rarity) })
     registerCard(cardIds.removeBleeding, false, CardCategory.Heal, function(rarity) { return createRemoveStatusBleedingSingleTargetCard(rarity) })
     registerCard(cardIds.removeStun, false, CardCategory.Heal, function(rarity) { return createRemoveStatusStunSingleTargetCard(rarity) })
-    registerCard(cardIds.resurrection, false, CardCategory.Heal, function(rarity) { return createResurrectionCard(rarity) })
+
     registerCard(cardIds.summonHealPuppet, false, CardCategory.Heal, function(rarity){ return createSummonHealPuppetCard() })
 
     // Особые
@@ -172,6 +174,7 @@ function cardRegistryInit() {
     registerCard(cardIds.stealCard, false, CardCategory.Special, function(rarity) { return createStealCard(rarity) })
     registerCard(cardIds.drawCard, false, CardCategory.Special, function(rarity) { return createDrawCardCard(rarity) })
     registerCard(cardIds.handCharmStrength, true, CardCategory.Special, function(rarity) { return createHandCharmStrengthCard(rarity) })
+    registerCard(cardIds.resurrection, false, CardCategory.Special, function(rarity) { return createResurrectionCard(rarity) })
     
     // Лесные
     registerCard(cardIds.forestSupplyBag, true, CardCategory.Special,
@@ -217,6 +220,17 @@ function cardRegistryInit() {
                  function(rarity) { return createEngineerTorpedoCard(rarity) }, CardSet.Engineer)
 }
 
+// Все карты игры, кроме недоделанных
+function allCardIds() {
+    var unfinished = [global.CardId.bossClone] // клонирование не реализовано
+    var ids = []
+    var registered = variable_struct_get_names(global.cardRegistry)
+    for (var cardIndex = 0; cardIndex < array_length(registered); cardIndex++) {
+        if (!array_contains(unfinished, registered[cardIndex])) { array_push(ids, registered[cardIndex]) }
+    }
+    return ids
+}
+
 // Проверка существования карты по ид (чекает регистратор)
 function cardExists(cardIdentifier) {
     return variable_struct_exists(global.cardRegistry, cardIdentifier)
@@ -232,8 +246,11 @@ function cardBuild(cardIdentifier, rarity = CardsRarity.Default) {
     var cardDefinition = global.cardRegistry[$ cardIdentifier]
     var canVary = cardDefinition.canVaryRarity ? rarity : CardsRarity.Default
     var card = cardDefinition.build(canVary)
-    card.cardId = cardIdentifier      
-    return card;                 
+    card.cardId = cardIdentifier
+    if (card.cardSet != CardSet.Forest && variable_struct_exists(cardDefinition, "category")) {
+        card.cardBaseSpr = cardBaseForCategory(cardDefinition.category)
+    }
+    return card;
 }
 
 // Построение структуры типа идКарты + редкостьКарты
@@ -250,6 +267,11 @@ function cardFromRef(cardDefinition) {
 // Проверка может ли карта иметь разные редкости или уникальная
 function cardCanVaryRarity(cardIdentifier) {
     return cardExists(cardIdentifier) ? global.cardRegistry[$ cardIdentifier].canVaryRarity : false
+}
+
+// Можно ли поднять редкость карты ещё на ступень
+function cardRefCanUpgrade(ref) {
+    return cardCanVaryRarity(ref.id) && ref.rarity < CardsRarity.Epic
 }
 
 // Вытащить информацию из какого набора карта

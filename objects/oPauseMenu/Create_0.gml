@@ -11,6 +11,7 @@ close = function() {
 }
 
 toMainMenu = function() {
+    if (variable_global_exists("playerData")) { playerDataSave() } // "Продолжить" читает сохранение с диска
     global.gamePaused = false
     global.uiModal = false
     room_goto(MainMenuRoom)

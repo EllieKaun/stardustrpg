@@ -51,6 +51,7 @@ enum EffectTypes {
     ExtendNegative,
     RemoveNegative,
     AddRandomCards,
+    DiscoverWeakness,
     GainParts,
     RandomHits,
     Armor
@@ -93,6 +94,7 @@ enum StatusNames {
     Deflect,
     Poison,
     Provoke,
+    StarEnergy,
     Armor
 }
 
@@ -164,7 +166,8 @@ enum StarriorStates {
     KnockOut,
     Spell,
     Spawn,
-    Dance
+    Dance,
+    Revive // авто-воскрешение
 }
 
 enum CostType {

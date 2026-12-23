@@ -61,6 +61,13 @@ enum QuestState {
     Completed
 }
 
+enum TransitionState { Idle, FadeIn, FadeOut }
+
+enum CutsceneState { // Вступительная катсцена
+    Playing,
+    AskSkip
+}
+
 enum QuestObjectiveType {
     Collect,
     ObtainItem
@@ -74,7 +81,8 @@ enum CarryItem {
 
 enum ShopItemKind { // Виды товаров в магазине
     Card,
-    Slot
+    Slot,
+    Pack
 }
 
 enum FireflyState { // Состояния светлячков

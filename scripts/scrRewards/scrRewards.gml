@@ -84,8 +84,10 @@ function grantBattleRewards() {
     addWin()
     analyticsWin() // аналитика: победа в бою
 
-    var wonEncounter = global.battleEncounter
-    if (variable_struct_exists(wonEncounter, "isBoss") && wonEncounter.isBoss) { markBossDefeated() }
+    if (global.battleEncounter.isBoss) {
+        if (!isBossDefeated()) { global.bossVictoryStoryPending = true }
+        markBossDefeated()
+    }
 
     if (variable_global_exists("battleCauldronStolen") && global.battleCauldronStolen) {
         global.battleCauldronStolen = false
@@ -105,5 +107,15 @@ function grantBattleRewards() {
         built.cardRef = choices[choiceIndex] // {id, rarity} 
         array_push(rewardChoices, built)
     }
-    changeBattleState(BattleStates.Victory)
+}
+
+function openBattleRewardChoice() {
+    var pick = function(card) {
+        unlockCard(card.cardRef.id, card.cardRef.rarity, 1)
+        analyticsReward(card.cardRef.id, card.cardRef.rarity, "battle")
+        playerDataSave()
+        returnToOverworld()
+    }
+    var leave = function() { returnToOverworld() }
+    modalOpen(modalCardChoice(rewardChoices, pick, leave))
 }

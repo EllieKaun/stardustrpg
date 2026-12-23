@@ -40,17 +40,8 @@ draw_sprite_ext(TurnstarHead, 0, bannerX + bannerW + headInset, headCY,
 
 // Счётчик монет
 var coinH = signHeight * 0.55
-var coinScale = coinH / sprite_get_height(CoinIcon)
-var coinW = sprite_get_width(CoinIcon) * coinScale
-var coinCX = screenWidth - margin - coinW * 0.5
-var coinCY = bannerY + signHeight * 0.5
-draw_sprite_ext(CoinIcon, 0, coinCX, coinCY, coinScale, coinScale, 0, c_white, 1)
-
-draw_set_halign(fa_right)
-draw_set_valign(fa_middle)
-var balStr = string(getGold())
-var balScale = uiTextScale(balStr, coinH * 0.9, screenWidth * 0.15)
-draw_text_transformed(coinCX - coinW * 0.5 - margin * 0.4, coinCY, balStr, balScale, balScale, 0)
+var balanceLeft = screenWidth * 0.75
+drawPriceTag(balanceLeft, bannerY + (signHeight - coinH) * 0.5, screenWidth - margin - balanceLeft, coinH, getGold(), { align: fa_right })
 
 draw_set_halign(fa_left)
 draw_set_valign(fa_top)

@@ -31,6 +31,7 @@ function Card(name,
     self.rarity = rarity
     self.target = target
     self.effects = effects
+    linkInstantDamageToWeakness(self.effects)
     self.actionType = actionType
     self.cardBaseSpr = cardBaseSpr
     self.cardIllustrationSpr = cardIllustrationSpr
@@ -41,6 +42,7 @@ function Card(name,
     self.energy = energy
     self.cardSet = cardSet
     self.costTypeCached  = (actionType == StarriorStates.Attack) ? CostType.Health : CostType.Mana
+    if (cardHasManaGain(effects)) { self.costTypeCached = CostType.Health }
     self.spendsAllEnergy = false
     self.isFlask = false
     self.cardTokenSpr = (self.costTypeCached == CostType.Health) ? hpCostToken : mpCostToken
@@ -51,6 +53,45 @@ function Card(name,
     self.costValue = function() { return self.costValueCached }
     self.handCharms = []
     self.partsCost = 0
+}
+
+function cardHasManaGain(effects) {
+    for (var i = 0; i < array_length(effects); i++) {
+        if (variable_struct_exists(effects[i], "type") && effects[i].type == EffectTypes.ManaGain) {
+            return true
+        }
+    }
+    return false
+}
+
+function cardBaseForCategory(category) {
+    switch (category) {
+        case CardCategory.Attack: return atcCard
+        case CardCategory.Magic: return mgcCard
+        case CardCategory.Heal: return healCard
+        case CardCategory.Buff: return buffCard
+        case CardCategory.Special: return spCard
+    }
+    return mgcCard
+}
+
+function linkInstantDamageToWeakness(effects) {
+    var statusName = undefined
+    for (var i = 0; i < array_length(effects); i++) {
+        if (variable_struct_exists(effects[i], "statusName")) {
+            statusName = effects[i].statusName
+            break
+        }
+    }
+    if (statusName == undefined) { return }
+    for (var i = 0; i < array_length(effects); i++) {
+        var effect = effects[i]
+        if (effect.type == EffectTypes.Damage
+            && effect.timing == Timing.Instant
+            && !variable_struct_exists(effect, "statusName")) {
+            effect.weaknessElement = statusName
+        }
+    }
 }
 
 function cardSetBackground(card) {
@@ -131,10 +172,15 @@ function cardIsResurrection(card) {
     return false
 }
 
+// Энергия за атаку по группе
+function groupAttackEnergy() {
+    return arcadeIsActive() ? ARCADE_GROUP_ATTACK_ENERGY : 1
+}
+
 function checkIfCanPlayCard(caster, card) {
     // Воскрешение: нужен хотя бы один павший (не-кукла) союзник
     if (cardIsResurrection(card)) {
-        var team = caster.isEnemy ? enemies : heroes
+        var team = caster.isEnemy ? Battle.enemies : Battle.heroes
         var hasKO = false
         for (var memberIndex = 0; memberIndex < array_length(team); memberIndex++)
             if (!team[memberIndex].isPuppet && team[memberIndex].isKO()) { hasKO = true; break }
@@ -155,6 +201,8 @@ function checkIfCanPlayCard(caster, card) {
     if (caster.isEnemy){ 
         return true // враги играют бесплатно
     }
+
+    if (caster.energy < card.energy) { return false }
 
     if (card.costType() == CostType.Mana) {
         if (caster.maxMana <= 0) { 
@@ -186,12 +234,16 @@ function applyCost(caster, card) {
 // 1) каст-анимация (эффекты срабатывают по её концу)
 // 2) применение эффектов
 // 3) проверки после розыгрыша
+function effectDismissMode(effect) {
+    return (variable_struct_exists(effect, "type") && effect.type == EffectTypes.Damage)
+        ? EffectVisualizerType.AnimationEnd : EffectVisualizerType.TimeBased
+}
+
 function showCardEffectVisuals(effects, targets) {
     for (var i = 0; i < array_length(effects); i++) {
         var effect = effects[i]
-        var dismiss = (variable_struct_exists(effect, "timing") && effect.timing == Timing.Instant
-                    && variable_struct_exists(effect, "type") && effect.type == EffectTypes.Damage)
-                    ? EffectVisualizerType.AnimationEnd : EffectVisualizerType.TimeBased
+        if (effect[$ "showOnTrigger"] ?? false) { continue } // покажется при срабатывании
+        var dismiss = effectDismissMode(effect)
         if (is_array(targets)) {
             for (var t = 0; t < array_length(targets); t++) {
                 if (!targets[t].isKO()) { targets[t].showEffectNotification(effect, dismiss, 1) }
@@ -229,6 +281,32 @@ function stepWeakSpotImpact() {
     }
 }
 
+function stepEnemyCardPlayed() {
+    return {
+        list: [],
+        start: function(ctx) {
+            self.list = []
+            if (!ctx.caster.isEnemy) { return }
+            var targets = is_array(ctx.targets) ? ctx.targets : [ctx.targets]
+            for (var i = 0; i < array_length(targets); i++) {
+                var target = targets[i]
+                if (!instance_exists(target) || target.isKO()) { continue }
+                target.cardPlayedFrame = 0
+                array_push(self.list, target)
+            }
+            // Тот же звук, что при розыгрыше карты героем - один раз на карту, даже если целей несколько
+            if (array_length(self.list) > 0) { playCardPlaySound() }
+        },
+        update: function(ctx) {
+            for (var i = 0; i < array_length(self.list); i++) {
+                var target = self.list[i]
+                if (instance_exists(target) && target.cardPlayedFrame >= 0) { return false }
+            }
+            return true
+        }
+    }
+}
+
 function cardPlaySequence(card, caster, targets) {
     return [
         // 1) разыгрывание карты
@@ -243,7 +321,12 @@ function cardPlaySequence(card, caster, targets) {
             }
         }),
 
-        // 2) анимация кастера
+        stepEnemyCardPlayed(),
+
+        // 2) импакт по слабому месту
+        stepWeakSpotImpact(),
+
+        // 3) анимация кастера
         stepActorAnim(caster, cardAnimState(card), cardCastSpriteOverride(card, caster)),
 
         // 3) анимация эффектов
@@ -251,9 +334,6 @@ function cardPlaySequence(card, caster, targets) {
             with (Battle) { showCardEffectVisuals(ctx.card.effects, ctx.targets) }
         }),
         stepWait(cardEffectAnimFrames(card.effects)),
-
-        // 3.5) импакт по слабому месту до нанесения урона
-        stepWeakSpotImpact(),
 
         // 4) применение значений
         stepDo(function(ctx) {
@@ -301,7 +381,9 @@ function cardPlaySequence(card, caster, targets) {
                 else { ctx.caster.energy -= ctx.card.energy }
                 if (copyNextCard) {
                     copyNextCard = false
-                    array_push(ctx.caster.deck.cardsInHand, ctx.card)
+                    if (array_length(ctx.caster.deck.cardsInHand) < MAX_CARDS_IN_HAND) {
+                        array_push(ctx.caster.deck.cardsInHand, ctx.card)
+                    }
                 }
                 global.suppressEffectVisual = false
             }
@@ -337,8 +419,9 @@ function executeEndOfTurn(character) {
         var handler = effectHandler(effect)
         if (effectHasHook(handler, "onEndOfTurn")) {
             handler.onEndOfTurn(effect, character)
-            character.showEffectNotification(effect, EffectVisualizerType.TimeBased, 1)
-            if (variable_instance_exists(effect, "duration")) {
+            character.showEffectNotification(effect, effectDismissMode(effect), 1)
+            if (effectIndex >= array_length(effects)) { break } // авто-воскрешение сняло все статусы
+            if (variable_instance_exists(effect, "duration") && !effectIsDefensive(effect)) {
                 effect.duration -= 1
                 if (effect.duration <= 0) { array_delete(effects, effectIndex, 1) }
             }

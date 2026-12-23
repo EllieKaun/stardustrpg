@@ -2,6 +2,7 @@ dbBaseW = camera_get_view_width(view_camera[0])
 dbBaseH = camera_get_view_height(view_camera[0])
 
 open = false
+slotStoryPending = false
 coins = getGold() // баланс
 
 var tabFonts = UI_TAB_FONT_STACK
@@ -19,6 +20,7 @@ shopPanel = new Shop({
     x: 0, y: 0, w: 0, h: 0,
     tabFonts: tabFonts,
     rowHeight: 62, // высота строки товара
+    cols: 2, // товаров в ряду
     tabs: [
         { name: loc("shop.tabCards"), sprite: ShopBtn, color: #CC8844 },
         { name: loc("shop.tabOther"), sprite: ShopBtn, color: #CC8844 }
@@ -40,10 +42,18 @@ shopPanel = new Shop({
             var item = panel.slots[slotIndex]
             if (getGold() < item.price) { return } // не хватает золота
 
+            var bought = false
             if (item.kind == ShopItemKind.Card) {
                 if (spendGold(item.price)) {
                     unlockCard(item.ref.id, item.ref.rarity, 1) // добавляем копию карты
                     analyticsPurchase(item.ref.id, item.price) // аналитика: покупка карты
+                    bought = true
+                }
+            } else if (item.kind == ShopItemKind.Pack) {
+                if (spendGold(item.price)) {
+                    openCardPack(item.cardSet)
+                    analyticsPurchase(item.cardSet == CardSet.Forest ? "pack_forest" : "pack_star", item.price)
+                    bought = true
                 }
             } else if (item.kind == ShopItemKind.Slot) {
                 if (spendGold(item.price)) {
@@ -53,13 +63,16 @@ shopPanel = new Shop({
                         unlockDeckSlot(item.character, 1)
                     }
                     analyticsPurchase("deck_slot", item.price) // аналитика: покупка слота колоды
+                    if (!storyFlagSeen("slotUpgrade")) { slotStoryPending = true }
                     playerDataSave()
                     // цена выросла / могли достичь максимума — пересобираем вкладку
                     panel.slots = buildShopItems(ShopCategory.OtherItems)
                     panel.refreshScroll()
                     panel.selectedSlot = min(panel.selectedSlot, array_length(panel.slots) - 1)
+                    bought = true
                 }
             }
+            if (bought) { playChestOpenSound() }
             coins = getGold()
         }
     }
@@ -106,7 +119,7 @@ layoutPanels = function() {
     shopPanel.tabH = tabHt
     shopPanel.tabPadding = guiW * 0.006
     shopPanel.uiScale = 1
-    shopPanel.rowHeight = guiH * 0.18
+    shopPanel.rowHeight = guiH * 0.26
 }
 layoutPanels()
 
@@ -131,4 +144,9 @@ openShop = function() {
 closeShop = function() {
     open = false
     global.uiModal = false
+    if (slotStoryPending) {
+        slotStoryPending = false
+        storyMarkSeen("slotUpgrade")
+        say(storySlotUpgradeLines())
+    }
 }

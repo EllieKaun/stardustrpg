@@ -31,33 +31,16 @@ panelSwitchCallback = function(panel, direction) {
 editingCharacter = Characters.Lana // Персонаж, чья дека отображается/редактируется
 deckTabCharacters = [Characters.Lana, Characters.Viv]
 
-deckTabFor = function(character) {
-    switch (character) {
-        case Characters.Viv:
-            return { name: loc("deck.viv"), sprite: VivBtn, icon: VivIcon, iconOffsetX: 0, btnOffsetX: 0.5,
-                     color: #44CC88, textInset: 1.3 }
-        case Characters.Safar:
-            return { name: loc("deck.safar"), sprite: LanaBtn, icon: characterIcon(character), iconOffsetX: 0, btnOffsetX: 0.5,
-                     color: #3C91AE, textInset: 1.3 }
-        case Characters.Fox:
-            return { name: loc("deck.fox"), sprite: VivBtn, icon: characterIcon(character), iconOffsetX: 0, btnOffsetX: 0.5,
-                     color: #D67E3C, textInset: 1.3 }
-        default:
-            return { name: loc("deck.lana"), sprite: LanaBtn, icon: LanaIcon, iconOffsetX: 0, btnOffsetX: 0.5,
-                     color: #4488CC, textInset: 1.3 }
-    }
-}
-
 refreshDeckTabs = function() {
     deckTabCharacters = deckCharacters()
     var tabs = []
     for (var tabIndex = 0; tabIndex < array_length(deckTabCharacters); tabIndex++) {
-        array_push(tabs, deckTabFor(deckTabCharacters[tabIndex]))
+        array_push(tabs, characterDeckTab(deckTabCharacters[tabIndex]))
     }
     deckPanel.tabs = tabs
     var editingIndex = array_get_index(deckTabCharacters, editingCharacter)
     if (editingIndex < 0) {
-        editingCharacter = Characters.Lana
+        editingCharacter = deckTabCharacters[0]
         editingIndex = 0
     }
     deckPanel.activeTab = editingIndex
@@ -144,7 +127,7 @@ collectionPanel = new Panel({
             }
             var sourceSlot = panel.slots[slotIndex]
             // Если в слоте нет карты, или карта не существует, или слот залоченный
-            if (sourceSlot.state != "filled" || sourceSlot.ref == undefined || !sourceSlot.addable) { 
+            if (sourceSlot.state != SlotState.Filled || sourceSlot.ref == undefined || !sourceSlot.addable) { 
                 return
             }
 
@@ -174,22 +157,12 @@ collectionPanel.tag = Panels.Collection
 refreshCategoryTabs()
 
 // Панель деки
-deckPanel = new Panel({
-    x: 0, y: 0, w: 0, h: 0,
-    bgSprite: box3,
-    slotSpriteEmpty: EmptyCard,
-    slotSpriteEmptyWeb: EmptyCardWeb,
-    webSlotIndices: EMPTY_WEB_SLOT_INDICES,
-    slotSpriteLocked: LockedCard,
-    selectSprite: sprCardSelected,
-    pointerSprite: sPointer,
-    tabFonts: tabFonts,
+deckPanel = createDeckPanel({
     // icon — портрет поверх кнопки
     // iconOffsetX — сдвиг иконки
     // btnOffsetX — сдвиг кнопки вправо 
     // textInset — сдвиг текста вправо
-    tabs: [deckTabFor(Characters.Lana), deckTabFor(Characters.Viv)],
-    cols: 3,
+    tabs: [characterDeckTab(Characters.Lana), characterDeckTab(Characters.Viv)],
     slots: buildDeckSlots(Characters.Lana),
     onTabClick: function(panel, tabIndex) {
         with (oDeckBuilder) {
@@ -213,7 +186,7 @@ deckPanel = new Panel({
             }
             var slot = panel.slots[slotIndex]
             // Если карты нет в слоте, ничего не делаем
-            if (slot.state != "filled" || slot.fixed) {
+            if (slot.state != SlotState.Filled || slot.fixed) {
                  return 
             }
             deckRemoveCard(editingCharacter, slotIndex)
@@ -258,17 +231,13 @@ refreshCollection = function() {
 }
 
 // Верстает обе панели
-#macro DECK_PANEL_WIDTH_SHARE 0.45
-
 layoutPanels = function() {
     var scaleUI = display_get_gui_width() / dbBaseW
     var margin  = 8  * scaleUI // внешний отступ
-    // Высота вкладок: 44 px арта при окне шириной 1366, дальше скейлится пропорционально окну
-    var tabHeight = 44 * (display_get_gui_width() / 1366)
+    var tabHeight = deckPanelTabHeight()
     var panelWidth = (dbBaseW * scaleUI - margin * 2) / 2
     var topY = margin + tabHeight
     var panelHeight  = dbBaseH * scaleUI - topY - margin
-    var panelPadding = 8 * scaleUI
     var deckWidth = panelWidth * 2 * DECK_PANEL_WIDTH_SHARE
     var collectionWidth = panelWidth * 2 - deckWidth
 
@@ -279,11 +248,7 @@ layoutPanels = function() {
         panel.y = topY
         panel.w = (i == 0) ? collectionWidth : deckWidth
         panel.h = panelHeight
-        panel.padding = panelPadding
-        panel.tabH = tabHeight
-        panel.tabGap = 2 * scaleUI
-        panel.tabPadding = 4 * scaleUI
-        panel.uiScale = scaleUI 
+        applyDeckPanelStyle(panel, scaleUI)
     }
     var sideTabWidth = panelWidth * 0.22 - collectionPanel.padding * 0.5
     var sideTabOverhang = sideTabWidth * 0.3
@@ -291,10 +256,6 @@ layoutPanels = function() {
     collectionPanel.w -= sideTabOverhang
     collectionPanel.sideTabW = sideTabWidth
     collectionPanel.sideTabOffsetX = -(collectionPanel.padding + sideTabOverhang)
-    collectionPanel.cardGapFactor = 1
-    collectionPanel.sideGapFactor = 0.3
-    deckPanel.cardGapFactor = collectionPanel.cardGapFactor
-    deckPanel.sideGapFactor = collectionPanel.sideGapFactor
 
     // отступ вкладок слева от края панели
     collectionPanel.tabOffsetX = collectionPanel.padding * 0.5
@@ -311,13 +272,12 @@ activePanel = Panels.Collection
 open = false
 
 deckTutStarted = false
-var lana = asset_get_index("portraitLana")
 deckTutorialSteps = [
-    { speaker: "Lana", portrait: lana, text: loc("dlg.tut.db1"),
-      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: collectionPanel.x, y: collectionPanel.y, w: collectionPanel.w, h: collectionPanel.h }; return rect } },
-    { speaker: "Lana", portrait: lana, text: loc("dlg.tut.db2"),
-      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: deckPanel.x, y: deckPanel.y, w: deckPanel.w, h: deckPanel.h }; return rect } },
-    { speaker: "Lana", portrait: lana, text: loc("dlg.tut.db3") }
+    { speaker: "Lana", text: loc("dlg.tut.db1"),
+      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: collectionPanel.x, y: collectionPanel.y, width: collectionPanel.w, height: collectionPanel.h }; return rect } },
+    { speaker: "Lana", text: loc("dlg.tut.db2"),
+      getRect: function() { var rect = undefined; with (oDeckBuilder) rect = { x: deckPanel.x, y: deckPanel.y, width: deckPanel.w, height: deckPanel.h }; return rect } },
+    { speaker: "Lana", text: loc("dlg.tut.db3") }
 ]
 
 openBuilder = function() {
@@ -364,14 +324,14 @@ collectionSource = {
             }
                 
             var slot = collectionPanel.slots[index]
-            if (slot.state == "filled" && slot.addable) {
+            if (slot.state == SlotState.Filled && slot.addable) {
                 return {
                     kind: "card",
                     card: slot.card, 
                     ref: slot.ref,
                     source: collectionSource,
                     data: {
-                        panel: "collection",
+                        panel: Panels.Collection,
                         slotIndex: index,
                         rect: collectionPanel.getSlotRect(index)
                     }
@@ -396,14 +356,14 @@ deckSource = {
             }
                 
             var slot = deckPanel.slots[index]
-            if (slot.state == "filled" && !slot.fixed) {
+            if (slot.state == SlotState.Filled && !slot.fixed) {
                 return {
                     kind: "card",
                     card: slot.card, 
                     ref: slot.ref,
                     source: deckSource,
                     data: {
-                        panel: "deck",
+                        panel: Panels.Deck,
                         slotIndex: index,
                         rect: deckPanel.getSlotRect(index)
                     }
@@ -434,7 +394,7 @@ collectionTarget = {
     },
     accepts: function (payload, ctx) {
         with (oDeckBuilder) {
-            if (payload.data.panel != "deck") { return false }
+            if (payload.data.panel != Panels.Deck) { return false }
                 
             return true
         }
@@ -466,9 +426,9 @@ deckSlotTarget = {
     accepts: function(payload, ctx) {
         with (oDeckBuilder) {
             var targetSlot = deckPanel.slots[ctx.slotIndex]
-            if (targetSlot.state == "locked" || targetSlot.fixed) { return false }
-            if (payload.data.panel == "collection") { return true }
-            if (payload.data.panel == "deck" && ctx.slotIndex != payload.data.slotIndex) { return true }
+            if (targetSlot.state == SlotState.Locked || targetSlot.fixed) { return false }
+            if (payload.data.panel == Panels.Collection) { return true }
+            if (payload.data.panel == Panels.Deck && ctx.slotIndex != payload.data.slotIndex) { return true }
             return false
         }
     },
@@ -476,11 +436,11 @@ deckSlotTarget = {
         with (oDeckBuilder) {
             var result = false
             
-            if (payload.data.panel == "collection") {
+            if (payload.data.panel == Panels.Collection) {
                 result = deckPutCard(editingCharacter, ctx.slotIndex, payload.ref)
             }
                 
-            if (payload.data.panel == "deck" && ctx.slotIndex != payload.data.slotIndex) {
+            if (payload.data.panel == Panels.Deck && ctx.slotIndex != payload.data.slotIndex) {
                 result = deckMoveCard(
                     editingCharacter, 
                     payload.data.slotIndex,

@@ -23,30 +23,74 @@ function effectsMatch(effectA, effectB) {
     return true
 }
 
-// Если такой же эффект уже наложен обновляем длительность
-// justApplied=true значит эффект наложен в текущем ходу
+// Сила эффекта числом или undefined, если у эффекта её нет
+function effectPower(effect) {
+    var amount = effectField(effect, "value")
+    if (is_method(amount)) { amount = amount() }
+    return is_real(amount) ? amount : undefined
+}
+
+// Если такой же эффект уже наложен — оставляем большую силу и большую длительность
+// justApplied=true — эффект наложен в текущем ходу
 function refreshOrPushEffect(target, effect) {
     var effects = target.effects
     for (var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
         if (effectsMatch(effects[effectIndex], effect)) {
+            var current = effects[effectIndex]
             if (variable_instance_exists(effect, "duration")) {
-                effects[effectIndex].duration = effect.duration
+                current.duration = max(effectField(current, "duration") ?? 0, effect.duration)
+            }
+            var newPower = effectPower(effect)
+            if (newPower != undefined && newPower > (effectPower(current) ?? 0)) {
+                current.value = effect.value
+            }
+            if (variable_instance_exists(effect, "charges")) {
+                current.charges = max(effectField(current, "charges") ?? 0, effect.charges)
             }
             effects[effectIndex].justApplied = true
+            effects[effectIndex].foesActed = false
             return effects[effectIndex]
         }
     }
     var applied = cloneEffect(effect)
     applied.justApplied = true
+    applied.foesActed = false
     array_push(effects, applied)
     return applied
 }
 
-// шанс наложения статуса на цель
+// Защитный эффект нужен в ход противника, поэтому его длительность считается в раундах атак противника
+function effectIsDefensive(effect) {
+    switch (effect.type) {
+        case EffectTypes.Provoke:
+        case EffectTypes.IgnoreWeakness:
+        case EffectTypes.Armor:
+            return true
+        case EffectTypes.Buff:
+            return effect.buffType == ModifiersToBuff.PhysicalProtection
+                || effect.buffType == ModifiersToBuff.MagicalProtection
+                || effect.buffType == ModifiersToBuff.AnyProtection
+    }
+    return false
+}
+
+// списать ход у защитных эффектов, которые уже пережили ход противника
+function updateDefensiveEffects(character) {
+    var effects = character.effects
+    for (var effectIndex = array_length(effects) - 1; effectIndex >= 0; effectIndex--) {
+        var effect = effects[effectIndex]
+        if (!effectIsDefensive(effect) || !(effect[$ "foesActed"] ?? false)) { continue }
+        effect.duration -= 1
+        if (effect.duration <= 0) { array_delete(effects, effectIndex, 1) }
+    }
+}
+
+// шанс наложения статуса на цель: базовый + бонус, если цель слаба к этому статусу 
 function effectChanceFor(target, effect) {
     if (!variable_instance_exists(effect, "chance")) { return 1 } 
+    if (checkIfHasStrengths(target, effect)) { return 0 }
     var chance = effect.chance
-    if (checkIfHasWeaknesses(target, effect)) { chance *= 1 + weaknessProfile(effect[$ "statusName"]).chance }
+    if (checkIfHasWeaknesses(target, effect)) { chance = 1 }
     return clamp(chance, 0, 1)
 }
 
@@ -58,12 +102,13 @@ function casterIsIgnited(caster) {
 
 function effectChanceForCaster(caster, target, effect) {
     if (!variable_instance_exists(effect, "chance")) { return 1 }
+    if (checkIfHasStrengths(target, effect)) { return 0 }
     var base = casterIsIgnited(caster) ? caster.igniteEffectChance : effect.chance
-    if (checkIfHasWeaknesses(target, effect)) { 
-        base *= 1 + weaknessProfile(effect[$ "statusName"]).chance
+    if (checkIfHasWeaknesses(target, effect)) {
+        base = 1
     }
-    if (caster.activeIngredient == Ingredient.Leaf) { 
-        base += INGREDIENT_STATUS_CHANCE_BONUS 
+    if (caster.activeIngredient == Ingredient.Leaf) {
+        base += INGREDIENT_STATUS_CHANCE_BONUS
     }
     return clamp(base, 0, 1)
 }
@@ -73,8 +118,20 @@ function effectApplyStatus(effect, caster, targets) {
     var ignited = variable_instance_exists(effect, "chance") && casterIsIgnited(caster)
     var anyProc = false
 
+    // Лист удлиняет эффект
+    if (caster.activeIngredient == Ingredient.Leaf && variable_instance_exists(effect, "duration")) {
+        effect = cloneEffect(effect)
+        effect.duration += 1
+    }
+    // Цветок усиливает лечение со временем так же, как мгновенное
+    if (caster.activeIngredient == Ingredient.Flower && effect.type == EffectTypes.Heal) {
+        effect = cloneEffect(effect)
+        effect.value = round(effect.value * INGREDIENT_HEAL_MULT)
+    }
+
     if (is_array(targets)) {
         for(var targetIndex = 0; targetIndex < array_length(targets); targetIndex++) {
+            if (targets[targetIndex].isKO()) { continue } // на павших статусы не вешаем
             if (prob <= effectChanceForCaster(caster, targets[targetIndex], effect)) {
                 anyProc = true
                 var applied = refreshOrPushEffect(targets[targetIndex], effect)
@@ -85,12 +142,9 @@ function effectApplyStatus(effect, caster, targets) {
             }
         }
     } else {
-        if (prob <= effectChanceForCaster(caster, targets, effect)) {
+        if (!targets.isKO() && prob <= effectChanceForCaster(caster, targets, effect)) {
             anyProc = true
             var applied = refreshOrPushEffect(targets, effect)
-            if (caster.activeIngredient == Ingredient.Leaf && variable_instance_exists(applied, "duration")) {
-                applied.duration += 1
-            }
             runOnApply(applied, caster, targets)
             if variable_instance_exists(targets, "showEffectNotification") {
                 targets.showEffectNotification(applied, EffectVisualizerType.TimeBased, 1)
@@ -117,54 +171,46 @@ function checkIfHasStrengths(target, effect) {
         && array_contains(target.strengths, effect.statusName)) {
         return true
     }
+    if (variable_instance_exists(effect, "weaknessElement")
+        && array_contains(target.strengths, effect.weaknessElement)) {
+        return true
+    }
     return false
 }
 
-// Слабость к стихии или статусу входящего эффекта
+// Слабость к стихии/статусу входящего эффекта
+function damageTypeToWeaknessModifier(damageType) {
+    switch (damageType) {
+        case DamageTypes.Physical: return ModifiersToBuff.PhysicalDamage
+        case DamageTypes.Magical:  return ModifiersToBuff.MagicalDamage
+    }
+    return undefined
+}
+
 function checkIfHasWeaknesses(target, effect) {
     if checkIfHasEffectType(target, EffectTypes.IgnoreWeakness) { return false }
     if (variable_instance_exists(effect, "statusName")
         && array_contains(target.weaknesses, effect.statusName)) {
         return true
     }
-    var effects = target.effects
-    for(var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
-        var currentEffect = effects[effectIndex]
-        if(currentEffect.type == EffectTypes.CreateTemporaryWeakness
-            && variable_instance_exists(effect, "weakness")) {
-            if currentEffect.weakness == effect.type {
-                return true
+    if (variable_instance_exists(effect, "weaknessElement")
+        && array_contains(target.weaknesses, effect.weaknessElement)) {
+        return true
+    }
+    if (variable_instance_exists(effect, "damageType")) {
+        var weaknessMod = damageTypeToWeaknessModifier(effect.damageType)
+        if (weaknessMod != undefined) {
+            var effects = target.effects
+            for(var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
+                var currentEffect = effects[effectIndex]
+                if (currentEffect.type == EffectTypes.CreateTemporaryWeakness
+                    && currentEffect.weakness == weaknessMod) {
+                    return true
+                }
             }
         }
     }
     return false
-}
-
-// Находится ли цель в состоянии, к которому она слаба
-// Насколько слабость к статусу усиливает шанс наложения и получаемый урон в этом состоянии
-function weaknessProfile(statusName) {
-    switch (statusName) {
-        case StatusNames.Stun: return { chance: 1, stateDamage: 0.1 }
-        case StatusNames.Bomb: return { chance: 1, stateDamage: 0 }
-        case StatusNames.Freeze: return { chance: 0.5, stateDamage: 0.5 }
-        case StatusNames.Burn: return { chance: 0.5, stateDamage: 0.5 }
-    }
-    return { chance: 1, stateDamage: WEAKNESS_DAMAGE_MODIFIER }
-}
-
-// Бонус к получаемому урону, пока цель в состоянии, к которому слаба
-function weakStateDamageBonus(target) {
-    if checkIfHasEffectType(target, EffectTypes.IgnoreWeakness) { return 0 }
-    var bonus = 0
-    var effects = target.effects
-    for (var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
-        var effect = effects[effectIndex]
-        if (variable_instance_exists(effect, "statusName")
-            && array_contains(target.weaknesses, effect.statusName)) {
-            bonus = max(bonus, weaknessProfile(effect.statusName).stateDamage)
-        }
-    }
-    return bonus
 }
 
 function checkIfWeakStateActive(target) {
@@ -192,26 +238,82 @@ function isWeakSpotHit(target, effect) {
     return checkIfHasWeaknesses(target, effect) || checkIfWeakStateActive(target)
 }
 
+// Запомнить слабости врага, совпавшие с текущим попаданием
+function discoverWeaknessesOnHit(target, effect) {
+    if (!variable_instance_exists(target, "kind")) { return }
+    for (var i = 0; i < array_length(target.weaknesses); i++) {
+        var wakness = target.weaknesses[i]
+        var matched = (variable_instance_exists(effect, "statusName") && effect.statusName == wakness)
+            || (variable_instance_exists(effect, "weaknessElement") && effect.weaknessElement == wakness)
+        if (!matched) {
+            var effects = target.effects
+            for (var e = 0; e < array_length(effects); e++) {
+                if (variable_instance_exists(effects[e], "statusName") && effects[e].statusName == wakness) {
+                    matched = true
+                    break
+                }
+            }
+        }
+        if (matched) { 
+            markWeaknessDiscovered(target.kind, wakness) 
+        }
+    }
+}
+
+// Карта поиска
+function revealRandomWeakness(target) {
+    if (!variable_instance_exists(target, "kind")) { return undefined }
+    var hidden = []
+    for (var i = 0; i < array_length(target.weaknesses); i++) {
+        if (!weaknessIsDiscovered(target.kind, target.weaknesses[i])) {
+            array_push(hidden, target.weaknesses[i])
+        }
+    }
+    if (array_length(hidden) == 0) { return undefined }
+    var revealed = hidden[irandom(array_length(hidden) - 1)]
+    markWeaknessDiscovered(target.kind, revealed)
+    return revealed
+}
+
 function cardWeakSpotTarget(card, targets) {
+    if (!cardDealsInstantDamage(card)) { return noone }
     var list = is_array(targets) ? targets : [targets]
+    for (var t = 0; t < array_length(list); t++) {
+        var target = list[t]
+        if (!instance_exists(target) || target.isKO()) { continue }
+        if (cardCarriesWeakStatus(card, target)) { return target }
+    }
+    return noone
+}
+
+function cardDealsInstantDamage(card) {
     var effects = card.effects
     for (var e = 0; e < array_length(effects); e++) {
         var effect = effects[e]
-        if (!variable_struct_exists(effect, "type") 
-            || !variable_struct_exists(effect, "timing")) { 
-                continue 
-        }
-        if (effect.type != EffectTypes.Damage 
-            || effect.timing != Timing.Instant) { 
-                continue 
-        }
-        for (var t = 0; t < array_length(list); t++) {
-            var target = list[t]
-            if (!instance_exists(target) || target.isKO()) { continue }
-            if (isWeakSpotHit(target, effect)) { return target }
-        }
+        if (effect[$ "type"] == EffectTypes.Damage && effect[$ "timing"] == Timing.Instant) { return true }
     }
-    return noone
+    return false
+}
+
+// Карта накладывает статус, к которому цель слаба (огонь по Листку, оглушение по Кракеру)
+function cardCarriesWeakStatus(card, target) {
+    var effects = card.effects
+    for (var e = 0; e < array_length(effects); e++) {
+        if (checkIfHasWeaknesses(target, effects[e])) { return true }
+    }
+    return false
+}
+
+// Лимит урона врагов по герою: до победы над марионеткой, не в аркаде
+function enemyDamageCapActive() {
+    return !isBossDefeated() && !arcadeIsActive()
+}
+
+function capEnemyDamageToHero(caster, target, damage) {
+    if (!enemyDamageCapActive()) { return damage }
+    if (caster == undefined || caster == noone || !caster.isEnemy) { return damage }
+    if (target == undefined || target == noone || target.isEnemy) { return damage }
+    return min(damage, ENEMY_DAMAGE_CAP)
 }
 
 function executeDamageEffect(
@@ -220,25 +322,31 @@ function executeDamageEffect(
     targets
 ) {
     var damageType = effect.damageType
-    
+
     //// Чистый урон
     if (damageType == DamageTypes.True) {
         var trueDamamge = is_method(effect.value) ? effect.value() : effect.value
         if (is_array(targets)) {
             for (var i = 0; i < array_length(targets); i++) {
                 if (!targets[i].isKO()) {
-                    if (!armorConsume(targets[i])) { targets[i].applyDamage(trueDamamge) }
+                    if (!armorConsume(targets[i])) { targets[i].applyDamage(capEnemyDamageToHero(caster, targets[i], trueDamamge)) }
                     targets[i].showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
                 }
             }
         } else if (!targets.isKO()) {
-            if (!armorConsume(targets)) { targets.applyDamage(trueDamamge) }
+            if (!armorConsume(targets)) { targets.applyDamage(capEnemyDamageToHero(caster, targets, trueDamamge)) }
             targets.showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
         }
         return
     }
     
     ///// Физический магический урон
+    if (variable_instance_exists(effect, "statusName")
+        && effect.statusName == StatusNames.Bomb
+        && random(1) > effectChanceForCaster(caster, targets, effect)) {
+        return
+    }
+
     var cardMultiplier = is_method(effect.value) ? effect.value() : effect.value
 
     // Характеристика кастера + баффы и дебаффы атаки
@@ -284,8 +392,10 @@ function executeDamageEffect(
     }
 
     show_debug_message("damage " + string(damage) )
-    targets.applyDamage(damage, isWeakSpotHit(targets, effect))
-    targets.showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
+    if (isWeakSpotHit(targets, effect)) { discoverWeaknessesOnHit(targets, effect) }
+    targets.applyDamage(capEnemyDamageToHero(caster, targets, damage), checkIfHasWeaknesses(targets, effect))
+    if (effect[$ "showOnTrigger"] ?? false) { targets.showTriggeredEffect(effect, BOMB_BLAST_SCALE) }
+    else { targets.showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1) }
     // Колба цветок + гриб
     if (variable_struct_exists(effect, "lifesteal")) {
         var stolen  = round(damage * effect.lifesteal)
@@ -296,8 +406,10 @@ function executeDamageEffect(
     if variable_instance_exists(effect, "chance")
        && variable_instance_exists(effect, "statusName") {
         var prob = random(1)
+        var vampChance = effect.chance
+        if (caster.activeIngredient == Ingredient.Leaf) { vampChance += INGREDIENT_STATUS_CHANCE_BONUS }
         if effect.statusName == StatusNames.Vampirism
-           && prob <= effect.chance {
+           && prob <= vampChance {
             caster.applyHeal(round(damage * 0.2))
         }
     }
@@ -307,7 +419,7 @@ function executeDamageEffect(
 function executeRemoveStatus(target, status) {
     var effects = target.effects
     for(var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
-        if effects[effectIndex].statusName == status {
+        if (effects[effectIndex][$ "statusName"] == status) {
             target.showEffectNotification(effects[effectIndex], EffectVisualizerType.TimeBased, 1)
             array_delete(effects, effectIndex, 1)
             return
@@ -397,11 +509,9 @@ function mitigateDamage(target, effect, rawDamage) {
 
     // Слабые места и ослабление как процентные модификаторы урона
     if (checkIfHasEffectType(target, EffectTypes.Weakening)) { modifier += 0.1 }
-    // Слабые места: сила (−); слабость к стихии входящего эффекта (+);
-    // и доп. урон, пока цель В СОСТОЯНИИ, к которому слаба (+).
-    if (checkIfHasStrengths(target, effect)) { modifier -= WEAKNESS_DAMAGE_MODIFIER }
+    // Слабые места: сила (−); слабость к стихии входящего эффекта (+)
+    if (checkIfHasStrengths(target, effect)) { modifier -= STRENGTH_DAMAGE_MODIFIER }
     if (checkIfHasWeaknesses(target, effect)) { modifier += WEAKNESS_DAMAGE_MODIFIER }
-    modifier += weakStateDamageBonus(target)
 
     damage += damage * modifier
     return max(round(damage), 1)

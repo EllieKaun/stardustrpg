@@ -11,6 +11,20 @@ if (global.gamePaused) {
     pauseFrozen = false
 }
 
+if (hitFlash > 0) { hitFlash = max(0, hitFlash - HIT_FLASH_DECAY) }
+
+if (cardPlayedFrame >= 0) {
+    cardPlayedFrame += sprite_get_number(sprEnemyCardPlayed) / spritePlayFrames(sprEnemyCardPlayed)
+    if (cardPlayedFrame >= sprite_get_number(sprEnemyCardPlayed)) { cardPlayedFrame = -1 }
+}
+
+// Звёзды вокруг выделенного персонажа
+if (isActive) {
+    selectionStarsFrame = (selectionStarsFrame + sprite_get_speed(sprSelectedStarsFront) / game_get_speed(gamespeed_fps)) mod sprite_get_number(sprSelectedStarsFront)
+} else {
+    selectionStarsFrame = 0
+}
+
 if (disappearing) {
     var spriteSpeed = sprite_get_speed(disappearMaskSpr)
     spriteSpeed /= game_get_speed(gamespeed_fps)
@@ -18,10 +32,6 @@ if (disappearing) {
     if (disappearTimer >= sprite_get_number(disappearMaskSpr)) {
         disappearing = false
         gone = true
-        if (surface_exists(disappearSurf)) { 
-            surface_free(disappearSurf)
-            disappearSurf = -1
-        }
         if (destroyWhenGone) {
             instance_destroy()
             exit

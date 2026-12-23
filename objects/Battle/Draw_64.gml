@@ -9,18 +9,13 @@ cardHitRects = []
 menuHitRects = []
 cancelHitRect = undefined
 
-var cardDeskHeight = screenHeight / 3
-var topSpacing = (3 + 2) * scaleToGui
-var bottomSpacing = 3 * scaleToGui
-var cardSpacing = 6 * scaleToGui
-var cardHeight = cardDeskHeight - (topSpacing + bottomSpacing)
-var cardWidth = cardHeight * 2 / 3
-
 // Стол
-var cardDeskWidth = cardWidth * maxCardsOnDeskNumber + cardSpacing * (maxCardsOnDeskNumber + 1)
-var cardDeskStartX = (screenWidth - cardDeskWidth) / 2
-var cardDeskStartY = screenHeight - cardDeskHeight
-tutorialCardsRect = { x: cardDeskStartX, y: cardDeskStartY, w: cardDeskWidth, h: cardDeskHeight }
+var desk = cardDeskGeometry()
+var cardDeskHeight = desk.deskH
+var cardDeskWidth = desk.deskW
+var cardDeskStartX = desk.deskX
+var cardDeskStartY = desk.deskY
+tutorialCardsRect = { x: cardDeskStartX, y: cardDeskStartY, width: cardDeskWidth, height: cardDeskHeight }
 
 var currentState = stateAt(battleState)
 if (currentState != undefined) {
@@ -28,8 +23,9 @@ if (currentState != undefined) {
     if (drawUnder != undefined) { drawUnder() }
 }
 
-// Рисуем карты.
-var opponentTurn = (selectedCharacter != noone
+// Рисуем карты
+var hasSelected = instance_exists(selectedCharacter) // Проверка на существование персонажа
+var opponentTurn = (hasSelected
     && (selectedCharacter.isEnemy || selectedCharacter.isPuppet))
 var battleLost = (battleState == BattleStates.GameOver)
 if (!battleLost && (opponentTurn 
@@ -39,32 +35,42 @@ if (!battleLost && (opponentTurn
     draw_set_color(c_white)
     draw_set_halign(fa_center)
     draw_set_valign(fa_middle)
-    var waitLabel = (battleState == BattleStates.StunnedTurn) ? unitDisplayName(selectedCharacter.name) + loc("battle.stunnedSuffix") : loc("battle.waiting")
-    drawUiText(cardDeskStartX + cardDeskWidth / 2, cardDeskStartY + cardDeskHeight / 2, waitLabel, cardDeskHeight * 0.18)
+    var waitLabel = (hasSelected && battleState == BattleStates.StunnedTurn) 
+                    ? unitDisplayName(selectedCharacter.name) + loc("battle.stunnedSuffix")
+                    : loc("battle.waiting")
+    var deskCenterX = cardDeskStartX + cardDeskWidth / 2
+    var deskCenterY = cardDeskStartY + cardDeskHeight / 2
+    var showPlay = (is_struct(opponentPlay) && hasSelected && opponentPlay.actor == selectedCharacter
+                    && battleState != BattleStates.StunnedTurn)
+    if (showPlay) {
+        // *иконка врага* разыгрывает *карта*
+        var playIcon = enemyIconSprite(selectedCharacter)
+        var playText = " " + loc("battle.opponentPlays") + " " + cardDisplayName(opponentPlay.card)
+        var iconSize = (playIcon != noone) ? floor(cardDeskHeight * 0.3) : 0
+        var textScale = uiTextScale(playText, cardDeskHeight * 0.18, cardDeskWidth * 0.9 - iconSize)
+        var rowWidth = iconSize + string_width(playText) * textScale
+        var rowLeft = floor(deskCenterX - rowWidth / 2)
+        if (playIcon != noone) {
+            draw_sprite_stretched(playIcon, 0, rowLeft, floor(deskCenterY - iconSize / 2), iconSize, iconSize)
+        }
+        draw_set_halign(fa_left)
+        draw_text_transformed(floor(rowLeft + iconSize), floor(deskCenterY), playText, textScale, textScale, 0)
+    } else {
+        drawUiText(deskCenterX, deskCenterY, waitLabel, cardDeskHeight * 0.18)
+    }
     draw_set_halign(fa_left)
     draw_set_valign(fa_top)
 } else if (!battleLost) {
-    if (selectedCharacter != noone) {
+    if (hasSelected) {
         var hand = selectedCharacter.getCardsInHand()
         var handSize = min(array_length(hand), maxCardsOnDeskNumber)
         var topIngredient = ingredientPeek(selectedCharacter) // выбор карт, которым подходит ингредиент
-
-        var verticalPadding = 8 * scaleToGui
-        var drawCardH = cardDeskHeight - verticalPadding * 2
-        var drawCardW = drawCardH * 2 / 3
-
-        var handCenterX = cardDeskStartX + cardDeskWidth / 2
-        var handCenterY = cardDeskStartY + cardDeskHeight / 2 + cardDeskHeight * 0.08
-        var spread = min(drawCardW * 0.8, (cardDeskWidth - drawCardW) / max(1, handSize))
-        var middleIndex = (handSize - 1) / 2
-
-        var arcLift = 2 * scaleToGui
-        var arcTilt = 5 // поворот
 
         var handLeft = infinity
         var handTop = infinity
         var handRight = -infinity
         var handBottom = -infinity
+        var ingredientMarks = [] // рисуем после всех карт, чтобы соседние карты не закрывали значки
 
         // Рисуем карты в две фазы, невыбранные, затем выбранная, чтобы поверх рисовать выбранную
         for (var pass = 0; pass < 2; pass++) {
@@ -73,46 +79,37 @@ if (!battleLost && (opponentTurn
                 if ((pass == 0) == isSelected) { continue }
 
                 var card = hand[i]
-                if (animatingCard != noone && card == animatingCard) { continue } // летит — не рисуем в руке
-                var offsetFromMiddle  = i - middleIndex
+                if (cardIsAnimating(card)) { continue } // летит — не рисуем в руке
+                var slot = handSlotTransform(i, handSize, isSelected)
+                var cardCenterX = slot.x
+                var cardCenterY = slot.y
+                var angle = slot.angle
+                var scale = slot.scale
+                var drawCardW = slot.w
+                var drawCardH = slot.h
 
-                // сначала расчет оффсетов и поворотов, потом по выделению оффсет, потом скейлим к ui
-                var cardCenterX = handCenterX + offsetFromMiddle * spread
-                var cardCenterY = handCenterY - abs(offsetFromMiddle) * arcLift
-                var angle = -offsetFromMiddle * arcTilt
-                var scale = 1
-
-                if (isSelected) {
-                    cardCenterY -= 6 * scaleToGui
-                    scale = 1.12
-                    angle = 0
-                }
-
+                card.bonusTurns = ingredientBonusTurns(topIngredient, card) // длительность на карте с учётом листа
                 drawCardFace(card, cardCenterX, cardCenterY, drawCardW, drawCardH, angle, scale, 1, isSelected)
 
-                // Верхний ингредиент подходит этой карте — значок над картой
-                if (topIngredient != undefined && ingredientFitsCard(topIngredient, card)) {
-                    var fitIcon = ingredientIcon(topIngredient)
-                    if (fitIcon != noone) {
-                        var fitSize = drawCardW * scale * 0.3
-                        var fitPoint = cardLocalToScreen(cardCenterX, cardCenterY, 0, -drawCardH * scale * 0.5, angle)
-                        draw_sprite_stretched(fitIcon, 0, fitPoint.x - fitSize * 0.5, fitPoint.y - fitSize * 0.5, fitSize, fitSize)
-                    }
-                }
+                array_push(ingredientMarks, {
+                    ingredients: ingredientsForCard(selectedCharacter, card),
+                    x: cardCenterX, y: cardCenterY,
+                    width: drawCardW * scale, height: drawCardH * scale,
+                    angle: angle
+                })
 
                 // хит-бокс карты для мыши (координаты окна, с учётом наклона)
                 array_push(cardHitRects, {
                     x: cardCenterX, y: cardCenterY,
-                    w: drawCardW * scale, h: drawCardH * scale,
+                    width: drawCardW * scale, height: drawCardH * scale,
                     angle: angle, index: i
                 })
 
-                var boundsHalfW = (drawCardW * abs(dcos(angle)) + drawCardH * abs(dsin(angle))) * scale * 0.5
-                var boundsHalfH = (drawCardW * abs(dsin(angle)) + drawCardH * abs(dcos(angle))) * scale * 0.5
-                handLeft = min(handLeft, cardCenterX - boundsHalfW)
-                handRight = max(handRight, cardCenterX + boundsHalfW)
-                handTop = min(handTop, cardCenterY - boundsHalfH)
-                handBottom = max(handBottom, cardCenterY + boundsHalfH)
+                var bounds = rotatedRectHalfExtents(drawCardW * scale, drawCardH * scale, angle)
+                handLeft = min(handLeft, cardCenterX - bounds.halfW)
+                handRight = max(handRight, cardCenterX + bounds.halfW)
+                handTop = min(handTop, cardCenterY - bounds.halfH)
+                handBottom = max(handBottom, cardCenterY + bounds.halfH)
 
                 if (isSelected && focusArea == FocusArea.Deck && battleState == BattleStates.CharacterPlay) {
                     var selectedCardWidth = drawCardW * scale
@@ -120,24 +117,20 @@ if (!battleLost && (opponentTurn
                 }
             }
         }
+        for (var markIndex = 0; markIndex < array_length(ingredientMarks); markIndex++) {
+            var mark = ingredientMarks[markIndex]
+            drawCardIngredients(mark.ingredients, mark.x, mark.y, mark.width, mark.height, mark.angle)
+        }
         if (handRight > handLeft) {
-            tutorialCardsRect = { x: handLeft, y: handTop, w: handRight - handLeft, h: handBottom - handTop }
+            tutorialCardsRect = { x: handLeft, y: handTop, width: handRight - handLeft, height: handBottom - handTop }
         }
 
         var deckCount = array_length(selectedCharacter.getShuffeledDeck())
         if (deckCount > 0) {
-            var deckH = cardDeskHeight * 0.7
-            var deckScale = deckH / sprite_get_height(CardBack)
-            var deckW = sprite_get_width(CardBack) * deckScale
-            var deckMargin = 8 * scaleToGui
-            var deckStep = 2 * scaleToGui
-            var deckX = screenWidth - deckMargin - deckW
-            var deckBottomY = screenHeight - deckMargin
-
+            var pile = deckPileGeometry()
             for (var i = 0; i < deckCount; i++) {
-                var deckCardX = deckX - i * deckStep
-                var deckCardY = deckBottomY - deckH - i * deckStep
-                draw_sprite_stretched(CardBack, 0, deckCardX, deckCardY, deckW, deckH)
+                var pileCard = deckPileCardPos(pile, i)
+                draw_sprite_stretched(CardBack, 0, pileCard.x, pileCard.y, pile.w, pile.h)
             }
         }
     }
@@ -156,8 +149,6 @@ if (currentState != undefined) {
 for (var i = 0; i < array_length(activeCardAnims); i++) {
     activeCardAnims[i].draw()
 }
-
-autosaveDrawIcon()
 
 drawWeakSpotImpact(screenWidth, screenHeight)
 

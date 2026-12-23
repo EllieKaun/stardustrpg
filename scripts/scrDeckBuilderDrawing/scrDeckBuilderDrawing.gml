@@ -1,23 +1,27 @@
 enum Panels { Collection, Deck }
 
+enum SlotState { Empty, Locked, Filled }
+
 // Индексы слотов что рисуются с паутиной
 #macro EMPTY_WEB_SLOT_INDICES [6, 9, 11]
+#macro DECK_PANEL_WIDTH_SHARE 0.45
 #macro TAB_INACTIVE_SHADE make_color_rgb(150, 150, 150)
 #macro SIDE_TAB_POINTER_SIZE 0.8
 #macro CARD_DIMMED_TINT make_color_rgb(115, 115, 115)
 
 // Конструктор слотов, который используется для отрисовки в дек билдере
 function Slot(initialState, initialCard = undefined) constructor {
-    state = initialState // "empty" | "locked" | "filled"
+    state = initialState // SlotState.Empty | SlotState.Locked | SlotState.Filled
     card = initialCard
     ref = undefined
     selected = false
     count = 1 // сколько одинаковых карт в этом слоте
-    dimmed = false // затемнить (карта занята чужой декой)
-    ownerIcon = noone // иконка-метка владельца (LanaIcon/VivIcon)
+    dimmed = false // затемнить
+    ownerIcon = noone // иконка-метка владельца (LanaIcon или VivIcon)
     addable = true // можно ли добавить эту карту в деку
-    dragging = false // перетаскиваемая карта
+    dragging = false // перетаскиваемая ли карта
     fixed = false
+    isNew = false // новая карта
 }
 
 function slotAt(panel, guiX, guiY) {
@@ -139,7 +143,7 @@ function Panel(config) constructor {
 
     // Адаптивный лэайут
    static computeLayout = function() {
-        var topPad = padding * 0.75 // верхний отступ меньше бокового
+        var topPad = padding * 1.1 // место над первым рядом под значки количества и владельца
         var sideW = sideColumnWidth()
         var gridX = x + padding + sideW
         var gridY = y + topPad
@@ -164,7 +168,7 @@ function Panel(config) constructor {
             if (neededH > gridH) {
                 var scaleFactor = gridH / neededH
                 cardHeight *= scaleFactor
-                cardWidth  *= scaleFactor
+                cardWidth *= scaleFactor
             }
         }
 
@@ -279,7 +283,7 @@ function Panel(config) constructor {
         scrollToRow(cursorRow) 
     }
 
-    // Вход в панель слева
+    // вход в панель слева
     static enterFromLeft = function(row) { 
         focused = true
         onTabRow = false
@@ -432,7 +436,7 @@ function Panel(config) constructor {
         if (keyboard_check_pressed(vk_enter) || keyboard_check_pressed(vk_space)) {
             if (selectedSlot >= 0 && selectedSlot < array_length(slots)) {
                 var slot = slots[selectedSlot]
-                if (slot.state != "locked" && onSlotClick != undefined) { onSlotClick(self, selectedSlot) }
+                if (slot.state != SlotState.Locked && onSlotClick != undefined) { onSlotClick(self, selectedSlot) }
             }
         }
 
@@ -520,7 +524,7 @@ function Panel(config) constructor {
                     cursorCol = slotIndex mod cols
                     selectedSlot = slotIndex
                     var slot = slots[slotIndex]
-                    if (slot.state != "locked" && onSlotClick != undefined) { onSlotClick(self, slotIndex) }
+                    if (slot.state != SlotState.Locked && onSlotClick != undefined) { onSlotClick(self, slotIndex) }
                 }
                 return true
             }
@@ -544,14 +548,14 @@ function Panel(config) constructor {
         var clipH = h - clipInset * 2
         clipSurface = guiClipBegin(clipSurface, clipX, clipY, clipW, clipH)
 
-        // Рисуем все слоты, лишнее обрежет клип
+        // все слоты
         var first = 0
         var last  = array_length(slots)
         for (var slotIndex = first; slotIndex < last; slotIndex++) {
             var slot = slots[slotIndex]
             var slotRect = getSlotRect(slotIndex)
             switch (slot.state) {
-                case "locked":
+                case SlotState.Locked:
                     if (slotSpriteLocked != undefined) {
                         draw_sprite_stretched(slotSpriteLocked, 
                             0, 
@@ -561,7 +565,7 @@ function Panel(config) constructor {
                             slotRect.sh)
                     }
                     break
-                case "empty":
+                case SlotState.Empty:
                     var emptySprite = (slotSpriteEmptyWeb != undefined && array_contains(webSlotIndices, slotIndex)) ? slotSpriteEmptyWeb : slotSpriteEmpty
                     if (emptySprite != undefined) { 
                         draw_sprite_stretched(emptySprite, 
@@ -572,7 +576,7 @@ function Panel(config) constructor {
                             slotRect.sh)
                     }
                     break
-                case "filled":
+                case SlotState.Filled:
                     if (cardRenderer != undefined) {
                         cardRenderer(slot, slotRect, selectedSlot == slotIndex)
                         break
@@ -596,7 +600,10 @@ function Panel(config) constructor {
                             cardAlpha,
                             slot.dimmed ? CARD_DIMMED_TINT : c_white)
                     }
-                    if (!slot.dragging) { drawSlotOverlays(slot, slotRect) }
+                    if (!slot.dragging) {
+                        drawSlotOverlays(slot, slotRect)
+                        if (slot.isNew) { drawSlotNewMarker(slot.card, slotRect) }
+                    }
                     break
             }
         }
@@ -615,7 +622,17 @@ function Panel(config) constructor {
         // конец клипа сетки
         guiClipEnd(clipSurface, clipX, clipY)
         
-        // Боковые табы категорий
+        // Боковые табы категорий: у всех подписей один размер
+        var sideLabels = []
+        var sideLabelMaxW = infinity
+        var sideLabelH = infinity
+        for (var sideIndex = 0; sideIndex < array_length(sideTabs); sideIndex++) {
+            var labelRect = getSideTabRect(sideIndex)
+            array_push(sideLabels, sideTabs[sideIndex].name)
+            sideLabelMaxW = min(sideLabelMaxW, labelRect.tw - tabPadding) // половина отступа с краёв, чтобы длинные подписи влезли крупным шрифтом
+            sideLabelH = min(sideLabelH, labelRect.th * 0.8)
+        }
+        var sideLabelFit = uiTextFitCommon(sideLabels, sideLabelH, sideLabelMaxW)
         for (var sideIndex = 0; sideIndex < array_length(sideTabs); sideIndex++) {
             var sideTab = sideTabs[sideIndex]
             var sideRect = getSideTabRect(sideIndex)
@@ -624,11 +641,11 @@ function Panel(config) constructor {
                 drawTabArt(sideTab, sideRect.tx, sideRect.ty, sideRect.tw, sideRect.th, sideActive)
             }
 
-            draw_set_font(uiFont())
+            draw_set_font(sideLabelFit.font)
             draw_set_color(sideTab[$ "textColor"] ?? c_white)
             draw_set_halign(fa_center)
             draw_set_valign(fa_middle)
-            var sideLabelScale = uiTextScale(sideTab.name, sideRect.th * 0.8, sideRect.tw - tabPadding * 2)
+            var sideLabelScale = sideLabelFit.scale
             draw_text_transformed(sideRect.tx + sideRect.tw / 2, sideRect.ty + sideRect.th / 2,
                 sideTab.name, sideLabelScale, sideLabelScale, 0)
             draw_set_halign(fa_left)
@@ -690,7 +707,58 @@ function Panel(config) constructor {
 
         draw_set_color(c_white)
         draw_set_font(oldFont)
-    };
+    }
+}
+
+// Вкладка панели деки с именем и иконкой героя
+function characterDeckTab(character) {
+    switch (character) {
+        case Characters.Viv:
+            return { name: loc("deck.viv"), sprite: VivBtn, icon: VivIcon, iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #44CC88, textInset: 1.3 }
+        case Characters.Safar:
+            return { name: loc("deck.safar"), sprite: LanaBtn, icon: characterIcon(character), iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #3C91AE, textInset: 1.3 }
+        case Characters.Fox:
+            return { name: loc("deck.fox"), sprite: VivBtn, icon: characterIcon(character), iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #D67E3C, textInset: 1.3 }
+        default:
+            return { name: loc("deck.lana"), sprite: LanaBtn, icon: LanaIcon, iconOffsetX: 0, btnOffsetX: 0.5,
+                     color: #4488CC, textInset: 1.3 }
+    }
+}
+
+// Панель деки героя
+function createDeckPanel(overrides = {}) {
+    var config = {
+        x: 0, y: 0, w: 0, h: 0,
+        bgSprite: box3,
+        slotSpriteEmpty: EmptyCard,
+        slotSpriteEmptyWeb: EmptyCardWeb,
+        webSlotIndices: EMPTY_WEB_SLOT_INDICES,
+        slotSpriteLocked: LockedCard,
+        selectSprite: sprCardSelected,
+        pointerSprite: sPointer,
+        tabFonts: UI_TAB_FONT_STACK,
+        cols: 3
+    }
+    return new Panel(modalMerge(config, overrides))
+}
+
+// Высота вкладок
+function deckPanelTabHeight() {
+    return 44 * (display_get_gui_width() / 1366)
+}
+
+// Отступы и размеры вкладок панелей декбилдера
+function applyDeckPanelStyle(panel, uiScale) {
+    panel.padding = 8 * uiScale
+    panel.tabH = deckPanelTabHeight()
+    panel.tabGap = 2 * uiScale
+    panel.tabPadding = 4 * uiScale
+    panel.uiScale = uiScale
+    panel.cardGapFactor = 1
+    panel.sideGapFactor = 0.3
 }
 
 // Отрисовка карты
@@ -701,7 +769,30 @@ function drawCard(card, cardX, cardY, cardW, cardH, isSelected = false, alpha = 
     drawCardFace(card, cardX + cardW * 0.5, cardY + cardH * 0.5, cardW, cardH, 0, 1, alpha, isSelected, tint)
 }
 
-// Оверлеи слота коллекции: затемнение, иконка владельца и число копий
+// подпись NEW для новых карт для аркадного режима
+function drawSlotNewMarker(card, rect) {
+    var token = (card.energy >= 2) ? sprCostTwoEnergy : sprCostEnergy
+    var scaleX = rect.sw / sprite_get_width(card.cardBaseSpr)
+    var scaleY = rect.sh / sprite_get_height(card.cardBaseSpr)
+    var tokenLeft = sprite_get_bbox_left(token) - sprite_get_xoffset(token)
+    var tokenBottom = sprite_get_bbox_bottom(token) + 1 - sprite_get_yoffset(token)
+    var labelX = rect.sx + rect.sw / 2 + (tokenLeft + 4) * scaleX
+    var labelY = rect.sy + rect.sh / 2 + (tokenBottom + 2) * scaleY
+    var prevFont = draw_get_font()
+    var prevHalign = draw_get_halign()
+    var prevValign = draw_get_valign()
+    draw_set_font(uiFont())
+    draw_set_halign(fa_left)
+    draw_set_valign(fa_top)
+    draw_set_color(c_white)
+    drawUiTextOutline(labelX, labelY, loc("deck.newBadge"), rect.sh * 0.16, c_black, 2)
+    draw_set_halign(prevHalign)
+    draw_set_valign(prevValign)
+    draw_set_font(prevFont)
+    draw_set_color(c_white)
+}
+
+// затемнение, иконка владельца и число копий
 function drawSlotOverlays(slot, rect) {
     // иконка владельца 
     if (slot.ownerIcon != noone && sprite_exists(slot.ownerIcon)) {

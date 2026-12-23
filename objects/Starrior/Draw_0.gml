@@ -3,40 +3,32 @@ if (gone) { exit }
 
 // Анимация исчезновения
 if (disappearing) {
-    var currentSprite = sprite_index
-    var spriteWidth = sprite_get_width(currentSprite)
-    var spriteHeight = sprite_get_height(currentSprite)
-
-    if (!surface_exists(disappearSurf)) {
-        disappearSurf = surface_create(spriteWidth, spriteHeight)
-    } else if (surface_get_width(disappearSurf) != spriteWidth || surface_get_height(disappearSurf) != spriteHeight) {
-        surface_free(disappearSurf)
-        disappearSurf = surface_create(spriteWidth, spriteHeight)
-    }
-
-    surface_set_target(disappearSurf)
-    draw_clear_alpha(c_black, 0)
-    // спрайт персонажа
-    draw_sprite(currentSprite, image_index, sprite_get_xoffset(currentSprite), sprite_get_yoffset(currentSprite))
-
-    // стираем альфу там, где непрозрачна маска
-    gpu_set_blendmode_ext(bm_zero, bm_inv_src_alpha)
-
-    var maskNumber = sprite_get_number(disappearMaskSpr)
-    var maskFrame = clamp(floor(disappearTimer), 0, maskNumber - 1)
-    draw_sprite_stretched(disappearMaskSpr, maskFrame, 0, 0, spriteWidth, spriteHeight) 
-    gpu_set_blendmode(bm_normal)
-    surface_reset_target()
-
-    // учитываем зеркалирование (у марионеток героев image_xscale = -1)
-    draw_surface_ext(disappearSurf, x - image_xscale * sprite_get_xoffset(currentSprite), y - image_yscale * sprite_get_yoffset(currentSprite), image_xscale, image_yscale, 0, c_white, 1)
+    drawDissolving()
     exit
+}
+
+draw_sprite_stretched(shadow, 0, bbox_left - 1, bbox_bottom - 1, bbox_right - bbox_left + 2, 3)
+
+// Звёзды за персонажем (задняя половина орбиты)
+if (isActive) {
+    draw_sprite(sprSelectedStarsBack, floor(selectionStarsFrame), x, y)
 }
 
 if (isActive) {
     drawSpriteOutline(sprite_index, image_index, x, y, image_xscale, image_yscale, image_angle, c_yellow)
-} 
-draw_self()
+}
+if (hitFlash > 0) {
+    shader_set(shHitFlash)
+    shader_set_uniform_f(hitFlashUniform, hitFlash)
+    draw_self()
+    shader_reset()
+} else {
+    draw_self()
+}
+// Звёзды перед персонажем (передняя половина орбиты)
+if (isActive) {
+    draw_sprite(sprSelectedStarsFront, floor(selectionStarsFrame), x, y)
+}
 // Стрелка над активным врагом
 if (isActive && isEnemy) {
     draw_sprite(selectionArrow,
@@ -96,6 +88,10 @@ for (var i = 0; i < array_length(effects); i++) { // ищем иконки
     array_push(statusIcons, icon)
     if (array_length(statusIcons) >= 3) { break }
 }
+// оверхил хранится отдельным запасом здоровья
+if (bonusHp > 0 && !isKO() && array_length(statusIcons) < 3 && !array_contains(statusIcons, OverhealthIcon)) {
+    array_push(statusIcons, OverhealthIcon)
+}
 
 var iconCount = array_length(statusIcons)
 if (iconCount > 0) {
@@ -142,4 +138,8 @@ if (showHealthBar && !isKO() && bonusHp > 0) {
     draw_set_color(c_aqua)
     draw_rectangle(shieldBarX, shieldBarY - 3, shieldBarX + shieldBarW * shieldFrac, shieldBarY - 1, false)
     draw_set_color(c_white)
+}
+
+if (cardPlayedFrame >= 0) {
+    draw_sprite_ext(sprEnemyCardPlayed, floor(cardPlayedFrame), x, y, image_xscale, image_yscale, 0, c_white, 1)
 }

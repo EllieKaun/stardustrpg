@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrArcade",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrArcade",
+  "parent":{
+    "name":"Arcade",
+    "path":"folders/BattleDomain/Modes/Arcade.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

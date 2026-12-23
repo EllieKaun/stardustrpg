@@ -1,30 +1,9 @@
 switch (actionState) {
-	case StarriorStates.Attack:
-        if (!is_undefined(actionCallback)) {
-            actionCallback()
-            actionCallback = undefined
-        }
-        changeActionState(StarriorStates.Idle, undefined)
-    break
-	case StarriorStates.Cast:
-        if (!is_undefined(actionCallback)) {
-            actionCallback()
-            actionCallback = undefined
-        }
-        changeActionState(StarriorStates.Idle, undefined)
-    break
-	case StarriorStates.Spell:
-        if (!is_undefined(actionCallback)) {
-            actionCallback()
-            actionCallback = undefined
-        }
-        changeActionState(StarriorStates.Idle, undefined)
-    break
-	case StarriorStates.KnockOut:
-    break
-	case StarriorStates.Spawn:
-        changeActionState(StarriorStates.Idle, undefined)
-    break
-	case StarriorStates.Dance:
+    case StarriorStates.Attack:
+    case StarriorStates.Cast:
+    case StarriorStates.Spell:
+    case StarriorStates.Spawn:
+    case StarriorStates.Revive:
+        finishAction()
     break
 }

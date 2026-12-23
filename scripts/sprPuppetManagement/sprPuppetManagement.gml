@@ -60,7 +60,7 @@ function cardSummonsPuppet(card) {
 }
 
 function canSpawnPuppetFor(caster) {
-    var team = caster.isEnemy ? enemies : heroes
+    var team = caster.isEnemy ? Battle.enemies : Battle.heroes
     return countAlivePuppetsIn(team) < MAX_PUPPETS
 }
 
@@ -73,7 +73,7 @@ function spawnPuppet(category, caster) {
     var puppet = createStarrior(
         "Puppet",
         sprites.idle, sprites.attack, sprites.spell, sprites.cast, sprites.ko, sprites.dance,
-        8, 8,  0, 0,  1, 1,  /*str*/2, /*int*/2, /*aura*/0, /*guts*/0,
+        20, 20,  0, 0,  1, 1,  /*str*/6, /*int*/6, /*aura*/0, /*guts*/2,
         puppetDeckForCategory(category)
     );
     puppet.isPuppet = true
@@ -114,5 +114,6 @@ function runPuppetTurn(puppet) {
         return 
     }
 
+    if (instance_exists(Battle)) { Battle.opponentPlay = { actor: puppet, card: move.card } } // для подписи над столом
     playCard(move.card, puppet, move.target)
 }

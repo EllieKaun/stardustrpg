@@ -9,6 +9,8 @@ if (menuCooldown > 0) {
 // Анимация слоёв
 menuUpdateLayers(backLayers, foreLayers)
 
+if (global.uiModal) { exit }
+
 // Ввод: клавиатура + мышь
 var mouseX = device_mouse_x_to_gui(0)
 var mouseY = device_mouse_y_to_gui(0)

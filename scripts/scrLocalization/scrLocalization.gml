@@ -60,6 +60,12 @@ function loc(key) {
     return locDef(key, key)
 }
 
+function locCurrentHas(key) {
+    locEnsure()
+    var table = global.locStrings[$ global.language]
+    return table != undefined && variable_struct_exists(table, key)
+}
+
 // Инициализация переводов
 function locDef(key, fallbackValue) {
     locEnsure()
@@ -115,7 +121,17 @@ function cardDisplayDesc(card) {
     if (is_struct(card) && variable_struct_exists(card, "isFlask") && card.isFlask) {
         key = "card.desc.emptyFlask." + flaskFormName(card.flaskForm)
     }
-    return cardDescFill(locDef(key, fallback), card)
+    var rarity = (is_struct(card) && variable_struct_exists(card, "rarity")) ? card.rarity : CardsRarity.Default
+    var rarityKey = key + "." + string(rarity)
+    var text
+    if (rarity > CardsRarity.Default && locCurrentHas(rarityKey)) {
+        text = loc(rarityKey)
+    } else if (locCurrentHas(key)) {
+        text = loc(key)
+    } else {
+        text = locDef(rarityKey, locDef(key, fallback))
+    }
+    return cardDescFill(text, card)
 }
 
 function cardDurationTurns(card) {
@@ -124,7 +140,7 @@ function cardDurationTurns(card) {
     for (var effectIndex = 0; effectIndex < array_length(effects); effectIndex++) {
         var effect = effects[effectIndex]
         if (is_struct(effect) && variable_struct_exists(effect, "duration") && is_real(effect.duration)) {
-            return effect.duration
+            return effect.duration + (card[$ "bonusTurns"] ?? 0)
         }
     }
     return undefined

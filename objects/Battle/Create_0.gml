@@ -31,7 +31,6 @@ mouseLastY = -1
 
 // Анимация розыгрыша карты (см. scrCardAnimation)
 activeCardAnims = []
-animatingCard = noone // карта, которая сейчас летит
 
 // Очередь анимаций и действий, следующих за ними
 actionsQueue = []
@@ -104,6 +103,7 @@ heroes = []
 enemies = []
 playOrder = []
 selectedCharacter = noone
+opponentPlay = undefined // { actor, card } - какую карту разыграл враг или кукла, для подписи над столом
 selectedCharacterNumber = -1
 
 selectedTarget = noone

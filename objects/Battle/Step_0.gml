@@ -2,7 +2,7 @@ fpsDebugFrameStart()
 displayRecoverOnFocus()
 appSurfaceSyncToWindow()
 // Пауза по Esc 
-var transitioning = instance_exists(oTransition) && oTransition.state != "idle"
+var transitioning = instance_exists(oTransition) && oTransition.state != TransitionState.Idle
 if (keyboard_check_pressed(vk_escape) && !transitioning) {
     if (instance_exists(oSettingsMenu)) {
         // Esc обрабатывает само меню настроек
@@ -19,7 +19,6 @@ if (keyboard_check_pressed(vk_escape) && !transitioning) {
 }
 if (global.gamePaused) { exit } // пауза
 
-autosaveUpdate()
 updateCardAnims() // Анимации карт
 
 // ВЫполнение очереди из действий
@@ -51,6 +50,16 @@ if (tutorialActive) {
 }
 
 if (modalIsOpen()) { exit }
+
+// Чит
+if (BATTLE_CHEATS_ENABLED && keyboard_check_pressed(vk_f1) && battleState == BattleStates.CharacterPlay
+    && instance_exists(selectedCharacter) && !selectedCharacter.isEnemy) {
+    var cheatHand = selectedCharacter.deck.cardsInHand
+    if (array_length(cheatHand) < MAX_CARDS_IN_HAND) {
+        array_push(cheatHand, cardBuild(global.CardId.resurrection))
+        playCardSelectSound()
+    }
+}
 
 var currentState = stateAt(battleState)
 var stepHook = (currentState != undefined) ? currentState[StateHook.Step] : undefined

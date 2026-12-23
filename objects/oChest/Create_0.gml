@@ -27,6 +27,7 @@ doChestAction = function() {
         case ChestKind.Card:
             var rewardRef = rollOneReward(forestRewardPool())
             unlockCard(rewardRef.id, rewardRef.rarity, 1)
+            playerDataSave()
             analyticsReward(rewardRef.id, rewardRef.rarity, "chest")
             var card = cardFromRef(rewardRef)
             var cardName = (card != undefined) ? cardDisplayName(card) : loc("chest.aCard")
@@ -41,26 +42,18 @@ doChestAction = function() {
 }
 
 startChestBattle = function() {
+    if (!instance_exists(oGameController) || battleEntryInProgress()) { return }
     var leader = oGameController.selected_character
     global.fightEnemy = noone
     global.returningFromBattle = true
     global.battleSection = Section.TopLeft
-    global.battleEncounter = makeEncounter(winScaledComposition(), forestRewardPool())
-    global.battleNoFlee = true
-    global.battleIsIgnited = false
-    global.battleEnemyFirst = true // враги нападают первыми
-    global.returnRoom = room
+    var encounter = makeEncounter(winScaledComposition(), forestRewardPool())
+    encounter.canFlee = false
+    encounter.enemyFirst = true // враги нападают первыми
     global.returnX = leader.x
     global.returnY = leader.y
     leader.can_move = false
-    if (instance_exists(oGameController)) {
-        oGameController.beginBattleEntry(noone, BattleRoom)
-    } else {
-        with (oTransition) {
-            target_room = BattleRoom
-            state = "fade_out"
-        }
-    }
+    launchBattle(encounter)
 }
 
 changeChestState = function(newState) {

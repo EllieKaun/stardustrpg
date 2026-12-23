@@ -6,6 +6,20 @@ if (variable_global_exists("cutsceneActive") && global.cutsceneActive) { exit }
 
 depth = -bbox_bottom
 
+if (vanishing) {
+    image_alpha -= IGNITE_VANISH_SPEED
+    if (image_alpha <= 0) { instance_destroy() }
+    exit // исчезающий враг не ходит и не начинает бой
+}
+
+// наступило утро
+if (!triggered) {
+    var nightNow = isNight()
+    if (wasNight && !nightNow && isIgnited) { endIgniteAtDawn() }
+    wasNight = nightNow
+    if (vanishing) { exit }
+}
+
 // Предмет больше недоступен (добыт / квест сменился) - моб перестаёт быть носителем
 if (carriedItem != noone && !carryItemDef(carriedItem).available()) {
     carrySetCarrierExists(carriedItem, false)
@@ -29,6 +43,20 @@ if (carriedItem == noone) {
 
 var leader = oGameController.selected_character
 if (!instance_exists(leader)) { exit }
+
+// Код для превращения врага в игнайт когда наступает ночь
+if (!triggered && !isIgnited) {
+    if (isNight()) {
+        if (!nightIgniteRolled) {
+            nightIgniteRolled = true
+            if (random(1) < worldIgniteChance()) { 
+                becomeIgnited() 
+            }
+        }
+    } else {
+        nightIgniteRolled = false
+    }
+}
 
 // Ночью ignite-враг гонится за игроком
 var isChasing = false
@@ -86,32 +114,26 @@ if (!isChasing && !triggered && shouldWalk) {
 }
 
 if (place_meeting(x, y, leader)) {
-    if (!triggered) {
+    if (!triggered && !battleEntryInProgress()) {
         triggered = true
         global.fightEnemy = id
         global.returningFromBattle = true
-        global.battleNoFlee = false
-        global.battleEnemyFirst = false // обычная встреча — первыми ходят герои
-        if (carriedItem != noone && carryItemDef(carriedItem).battleNoFlee) { global.battleNoFlee = true }
-        global.battleIsIgnited = isIgnited // ignite-враг делает весь бой ignite
         global.battleSection = spawnSection
         var encounter = getEncounter()
         encounter.carryItem = carriedItem
-        global.battleEncounter = encounter
-        global.returnRoom = room
+        encounter.canFlee = (carriedItem == noone || !carryItemDef(carriedItem).battleNoFlee)
+        encounter.ignited = isIgnited // ignite-враг делает весь бой ignite
         global.returnX = leader.x
         global.returnY = leader.y
         leader.can_move = false
 
         // Вход в бой
-        var intro = variable_struct_exists(encounter, "introSprite") ? encounter.introSprite : noone
-        if (instance_exists(oGameController)) {
-            oGameController.beginBattleEntry(intro, BattleRoom)
+        var enterBattle = method({ encounter: encounter }, function() { launchBattle(encounter) })
+        if (encounter.isBoss && !storyFlagSeen("bossMeet")) {
+            storyMarkSeen("bossMeet")
+            say(storyBossMeetLines(), enterBattle)
         } else {
-            with (oTransition) {
-                target_room = BattleRoom
-                state = "fade_out"
-            }
+            enterBattle()
         }
     }
 } else {

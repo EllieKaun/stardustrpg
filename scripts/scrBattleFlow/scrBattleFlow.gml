@@ -6,12 +6,8 @@ function afterPlayChecks() {
         updateOvertime(selectedCharacter)
     }
     removeDeadPuppets()
-    if (!instance_exists(selectedCharacter)) {
-        selectNextCharacter()
-        startTurnFor(selectedCharacter)
-        selectedTarget = noone
-        return;
-    }
+    killBossPuppets()
+    global.battleEncounter.mode.onProgress()
     
     if (checkIfAllDead(heroes)) {
         battleEndDelayed(BattleOutcome.Lose)
@@ -21,7 +17,7 @@ function afterPlayChecks() {
         battleEndDelayed(BattleOutcome.Win)
         return
     }
-    if selectedCharacter.energy > 0 {
+    if (instance_exists(selectedCharacter) && selectedCharacter.energy > 0 && !selectedCharacter.isKO()) {
         // если сыграл карту, а энергия еще осталась, играем еще
         show_debug_message("selectedCharacter.energy > 0 " + selectedCharacter.name)
         beginTurnFor(selectedCharacter)
@@ -37,12 +33,11 @@ function afterPlayChecks() {
 function battleEndDelayed(outcome) {
     var runner = new SequenceRunner()
     runner.play([
-        stepWait(BATTLE_END_FRAMES),
+        stepWait((outcome == BattleOutcome.Win) ? BATTLE_WIN_END_FRAMES : BATTLE_END_FRAMES),
         stepDo(function(ctx) {
             var battleOutcome = ctx.outcome
             with (Battle) {
-                if (battleOutcome == BattleOutcome.Win) { grantBattleRewards() }
-                else { changeBattleState(BattleStates.GameOver) }
+                changeBattleState((battleOutcome == BattleOutcome.Win) ? BattleStates.Victory : BattleStates.GameOver)
             }
         })
     ], { outcome: outcome })
@@ -53,6 +48,13 @@ function startTurnFor(character) {
     // Начало хода владельца
     var effects = character.effects
     for (var i = 0; i < array_length(effects); i++) effects[i].justApplied = false
+    updateDefensiveEffects(character)
+
+    for (var unitIndex = 0; unitIndex < array_length(playOrder); unitIndex++) {
+        var unit = playOrder[unitIndex]
+        if (unit.isEnemy == character.isEnemy) { continue }
+        for (var i = 0; i < array_length(unit.effects); i++) { unit.effects[i].foesActed = true }
+    }
 
     if (canDrawCardForTurn(character)) {
         changeBattleState(BattleStates.CardAnimating)
@@ -109,7 +111,7 @@ function checkIfHasBuff(character, effectType, modifierToBuff) {
 function updateOvertime(character) {
     var effects = character.effects
     for (var i = array_length(effects) - 1; i >= 0; i--) {
-        if (effects[i].timing == Timing.Overtime) {
+        if (effects[i].timing == Timing.Overtime && !effectIsDefensive(effects[i])) {
             // Наложен в этом ходу, значит пропускаем
             if (variable_instance_exists(effects[i], "justApplied") && effects[i].justApplied) {
                 continue
@@ -169,7 +171,9 @@ function selectNextCharacter() {
             selectedCharacterNumber = currentIndex
             selectedCharacter = candidate
             selectedCharacter.isActive = true
-            selectedCharacter.energy = selectedCharacter.maxEnergy // сброс энергии на новый ход
+            // сброс энергии на новый ход + энергия от союзника
+            selectedCharacter.energy = selectedCharacter.maxEnergy + selectedCharacter.nextTurnEnergy
+            selectedCharacter.nextTurnEnergy = 0
             cards = selectedCharacter.getCardsInHand()
             
             show_debug_message("new selectNextCharacter " + selectedCharacter.name)
@@ -202,10 +206,12 @@ function doMenuAction(action) {
         case BattleMenuAction.Shuffle:
             shuffleDeckAndTake4(selectedCharacter)
             analyticsShuffle() // аналитика: игрок перетасовал колоду
-            skipTurn()
+            selectedCharacter.energy -= 1
+            changeBattleState(BattleStates.AfterPlayChecks)
+            afterPlayChecks()
         break
         case BattleMenuAction.Run:
-            if (variable_global_exists("battleNoFlee") && global.battleNoFlee) { break }
+            if (!global.battleEncounter.canFlee) { break }
             changeBattleState(BattleStates.RunConfirm)
         break
         case BattleMenuAction.Info:
@@ -348,5 +354,29 @@ function removeDeadPuppets() {
             else { instance_destroy(puppet) }
         }
     }
-    initStarriorsPositions(posZoneHeight, posScreenWidth, posSpacing)  
+    initStarriorsPositions(posZoneHeight, posScreenWidth, posSpacing)
+}
+
+// Когда Мастер марионеток побеждён его марионетки умирают
+function killBossPuppets() {
+    var hasMaster = false
+    var masterAlive = false
+    for (var i = 0; i < array_length(enemies); i++) {
+        if (enemies[i].kind == EnemyKind.PuppetMaster) {
+            hasMaster = true
+            if (enemies[i].hp > 0) { masterAlive = true }
+        }
+    }
+    if (!hasMaster || masterAlive) { return }
+
+    for (var i = 0; i < array_length(enemies); i++) {
+        var puppet = enemies[i]
+        if (puppet.isPuppet && puppet.hp > 0) {
+            with (puppet) {
+                hp = 0
+                if (actionState != StarriorStates.KnockOut) { changeActionState(StarriorStates.KnockOut, undefined) }
+                if (!disappearing && !gone) { disappearing = true; disappearTimer = 0 }
+            }
+        }
+    }
 }

@@ -2,7 +2,7 @@ function generateLevel(zoneH, screenW, spacing, encounter) {
     initStarriorsFromEncounter(encounter)
     initStarriorsPositions(zoneH, screenW, spacing)
     
-    if (variable_global_exists("battleEnemyFirst") && global.battleEnemyFirst) {
+    if (global.battleEncounter.enemyFirst) {
         orderEnemiesFirst()
     }
     selectNextCharacter()
@@ -25,18 +25,7 @@ function initStarriorsFromEncounter(encounter) {
         encounter = testBattleEncounter()
         global.battleEncounter = encounter
     }
-    if (variable_struct_exists(encounter, "heroCreators")) {
-        heroes = []
-        for (var i = 0; i < array_length(encounter.heroCreators); i++) {
-            array_push(heroes, encounter.heroCreators[i]())
-        }
-    } else {
-        heroes = [createLana(), createViv()]
-        var companion = createCompanionStarrior(activeCompanion())
-        if (companion != noone) {
-            array_push(heroes, companion)
-        }
-    }
+    heroes = encounter.mode.createHeroes()
     enemies = []
     var creators = encounter.enemyCreators
     for (var i = 0; i < array_length(creators); i++) {
@@ -49,20 +38,15 @@ function initStarriorsFromEncounter(encounter) {
         shuffleDeckAndTake4(playOrder[i])
     }
     
-    var isRaw = variable_struct_exists(encounter, "raw") && encounter.raw
+    var isRaw = encounter.raw
     var difficulty = battleDifficulty()
-    var level = difficultyLevel(encounter)
-    var statPoints = difficulty.statPoints(level)
-    
-    var igniteBattle = (variable_global_exists("battleIsIgnited") && global.battleIsIgnited)
+    var level = difficultyLevel()
+    var stageMult = encounter.mode.enemyStatMult()
+    var igniteBattle = encounter.ignited
     var igniteAffix = igniteBattle ? findAffixById(difficulty, "ignite") : undefined
     var igniteFlags = array_create(array_length(enemies), false)
     if (igniteAffix != undefined && !isRaw && array_length(enemies) > 0) {
-        var anyIgnited = false
-        for (var i = 0; i < array_length(enemies); i++) {
-            if (random(1) < igniteAffix.roll(level)) { igniteFlags[i] = true; anyIgnited = true }
-        }
-        if (!anyIgnited) { igniteFlags[irandom(array_length(enemies) - 1)] = true } // хотя бы один
+        igniteFlags[irandom(array_length(enemies) - 1)] = true
     }
     for (var i = 0; i < array_length(enemies); i++) {
         var enemy = enemies[i]
@@ -73,21 +57,20 @@ function initStarriorsFromEncounter(encounter) {
             continue
         }
         if (igniteFlags[i]) {
-            applyEnemyAffix(enemy, igniteAffix)
-        } else if (igniteAffix != undefined) {
-            applyEnemyStatBonus(enemy, statPoints, difficulty.statWeights)
+            applyEnemyStatScale(enemy, stageMult)
+            applyEnemyAffix(enemy, igniteAffix, encounter.mode.igniteStatMult())
         } else {
             var affix = rollEnemyAffix(difficulty, level)
             if (affix != undefined) {
                 applyEnemyAffix(enemy, affix)
             } else {
-                applyEnemyStatBonus(enemy, statPoints, difficulty.statWeights)
+                applyEnemyStatScale(enemy, stageMult)
             }
         }
     }
 
-    // Носимый предмет попадает в бой только пока он доступен (квест активен)
-    var carryItem = variable_struct_exists(encounter, "carryItem") ? encounter.carryItem : noone
+    // Проверка на то, нужно ли надеть предмет для квеста
+    var carryItem = encounter.carryItem
     if (carryItem != noone && !carryItemDef(carryItem).available()) { carryItem = noone }
 
     if (!isRaw && carryItem != noone && array_length(enemies) > 0) {
@@ -103,12 +86,44 @@ function initStarriorsFromEncounter(encounter) {
             }
         }
     }
+
+    logBattleEnemies(enemies, level, igniteBattle)
+}
+
+function logBattleEnemies(enemies, level, igniteBattle) {
+    show_debug_message("=== BATTLE SETUP: level=" + string(level)
+        + " night=" + string(nightValue())
+        + " igniteBattle=" + string(igniteBattle)
+        + " enemies=" + string(array_length(enemies)) + " ===")
+    for (var i = 0; i < array_length(enemies); i++) {
+        var enemy = enemies[i]
+        var ignited = variable_instance_exists(enemy, "isIgnited") && enemy.isIgnited
+        var carry = (variable_instance_exists(enemy, "carryItem") && enemy.carryItem != noone)
+        var deckNames = ""
+        var orig = enemy.deck.originalDeck
+        for (var c = 0; c < array_length(orig); c++) {
+            deckNames += (c > 0 ? ", " : "") + string(orig[c].name)
+        }
+        var kind = variable_instance_exists(enemy, "kind") ? enemy.kind : -1
+        show_debug_message("  [" + string(i) + "] " + enemy.name
+            + " kind=" + string(kind)
+            + " hp=" + string(enemy.hp) + "/" + string(enemy.maxHp)
+            + " str=" + string(enemy.strength)
+            + " int=" + string(enemy.intelligence)
+            + " aura=" + string(enemy.aura)
+            + " guts=" + string(enemy.guts)
+            + " ignited=" + string(ignited)
+            + " carry=" + string(carry)
+            + " deck=[" + deckNames + "]")
+    }
 }
 
 function rollEnemyAffix(difficulty, level) {
     var affixes = difficulty.affixes
     for (var i = 0; i < array_length(affixes); i++) {
         var affix = affixes[i]
+        // ignite в бою только от ignite-врага на карте
+        if (affix.id == "ignite") { continue }
         if (random(1) < affix.roll(level)) { return affix }
     }
     return undefined
@@ -122,13 +137,14 @@ function findAffixById(difficulty, affixId) {
     return undefined
 }
 
-function applyEnemyAffix(enemy, affix) {
-    var mult = affix.statMult
+function applyEnemyAffix(enemy, affix, statMult = undefined) {
+    var mult = statMult ?? affix.statMult
     var stats = variable_struct_get_names(mult)
     for (var i = 0; i < array_length(stats); i++) {
         var stat = stats[i]
         variable_instance_set(enemy, stat, variable_instance_get(enemy, stat) * mult[$ stat])
     }
+    roundEnemyHp(enemy)
     if (affix.mark != undefined) { variable_instance_set(enemy, affix.mark, true) }
     if (affix.chanceField != undefined) { variable_instance_set(enemy, affix.chanceField, affix.effectChance) }
 
@@ -144,18 +160,29 @@ function applyEnemyAffix(enemy, affix) {
             enemy.sprite_index = affixSprites.idle
             enemy.mask_index = affixSprites.idle
         }
-        if (affixSprites[$ "attack"] != undefined) { enemy.spriteActionAttack = affixSprites.attack }
-        if (affixSprites[$ "cast"]   != undefined) { enemy.spriteActionCast   = affixSprites.cast }
-        if (affixSprites[$ "spell"]  != undefined) { enemy.spriteActionSpell  = affixSprites.spell }
-        if (affixSprites[$ "dance"]  != undefined) { enemy.spriteActionDance  = affixSprites.dance }
-        if (affixSprites[$ "ko"]     != undefined) { enemy.spriteActionKO     = affixSprites.ko }
+        if (affixSprites[$ "attack"] != undefined) { 
+            enemy.spriteActionAttack = affixSprites.attack 
+        }
+        if (affixSprites[$ "cast"] != undefined) { 
+            enemy.spriteActionCast = affixSprites.cast 
+        }
+        if (affixSprites[$ "spell"] != undefined) { 
+            enemy.spriteActionSpell = affixSprites.spell 
+        }
+        if (affixSprites[$ "dance"] != undefined) { 
+            enemy.spriteActionDance = affixSprites.dance 
+        }
+        if (affixSprites[$ "ko"] != undefined) { 
+            enemy.spriteActionKO = affixSprites.ko
+        }
     } else if (affix[$ "sprite"] != undefined) {
-     
         enemy.spriteActionIdle = affix.sprite
         enemy.sprite_index = affix.sprite
         enemy.mask_index = affix.sprite
     }
 
-    if (affix.blend != undefined) { enemy.image_blend = affix.blend }
+    if (affix.blend != undefined) { 
+        enemy.image_blend = affix.blend 
+    }
 }
 

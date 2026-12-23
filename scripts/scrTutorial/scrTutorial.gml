@@ -3,9 +3,19 @@ function tutorialOverworldLines() {
     var vivPortrait = asset_get_index("portraitViv")
     return [
         dialogLine("Lana", lana, loc("dlg.tut.ow1")),
-        dialogLine("Viv", vivPortrait, loc("dlg.tut.ow2")),
-        dialogLine("Lana", lana, loc("dlg.tut.ow3"))
+        dialogLine("Lana", lana, loc("dlg.tut.ow2")),
+        dialogLine("Viv", vivPortrait, loc("dlg.tut.ow3")),
+        dialogChoice("Lana", lana, loc("dlg.tut.ow4"), [
+            { text: loc("dlg.tut.yes"), onSelect: function() { global.introPendingWalk = true } },
+            { text: loc("dlg.tut.no"), onSelect: function() { skipTutorial() } }
+        ])
     ]
+}
+
+// Игрок отказался от обучения: бой и колода без подсказок
+function skipTutorial() {
+    markTutorialDone()
+    markDeckTutorialDone()
 }
 
 
@@ -23,8 +33,8 @@ function drawTutorialSpotlight(rect) {
     var padding = max(4, screenHeight * 0.012)
     var spotlightLeft = rect.x - padding
     var spotlightTop = rect.y - padding
-    var spotlightRight = rect.x + rect.w + padding
-    var spotlightBottom = rect.y + rect.h + padding
+    var spotlightRight = rect.x + rect.width + padding
+    var spotlightBottom = rect.y + rect.height + padding
 
     draw_set_color(c_black)
     draw_set_alpha(0.62)

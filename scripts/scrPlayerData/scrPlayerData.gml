@@ -31,6 +31,7 @@ function playerDataInit() {
         global.playerData.wins = 0
     }
     questMigrateSaveData()
+    decksDropUnknownCards()
 }
 
 // Начать новую игру: свежие данные, стартовые карты, флаг новой игры
@@ -52,11 +53,6 @@ function playerGrantStarterCards() {
     unlockCard(cardIds.instantHealSingleTarget) // Лана: лечащая
     unlockCard(cardIds.buffPhysicalDamageSingleTarget, CardsRarity.Default, 2) // Лана и Вив усиливающая
 
-    // Лесной набор — по три экземпляра каждой
-    unlockCard(cardIds.forestSupplyBag, CardsRarity.Default, 3)
-    unlockCard(cardIds.forestGather, CardsRarity.Default, 3)
-    unlockCard(cardIds.forestProvoke, CardsRarity.Default, 3)
-    unlockCard(cardIds.forestFlask, CardsRarity.Default, 3)
 
     setDeckSlot(Characters.Lana, 0, cardIds.magicalDamageSingleTarget)
     setDeckSlot(Characters.Lana, 1, cardIds.buffPhysicalDamageSingleTarget)
@@ -71,11 +67,12 @@ function playerGrantStarterCards() {
 function playerDataDefault() {
     return {
         version: 1,
-        gold: 0, // золото
+        gold: 50, // золото
         tutorialDone: false,
         deckTutorialDone: false,
         quests: {},
         wins: 0,
+        discoveredWeaknesses: {}, // ключ string(EnemyKind) -> { string(StatusNames): true }
         activeCompanion: COMPANION_NONE,
         collection: {}, // key "id@rarity" -> { id, rarity, count }
         decks: {
@@ -93,10 +90,12 @@ function getGold() {
     return global.playerData.gold
 }
 
-// Отнять все деньги
-function loseAllGold() {
-    global.playerData.gold = 0
+// Отнять долю денег при поражении, вернуть сколько потеряно
+function loseDefeatGold() {
+    var lost = ceil(getGold() * DEFEAT_GOLD_LOSS_SHARE)
+    global.playerData.gold = getGold() - lost
     playerDataSave()
+    return lost
 }
 
 // Изменить баланс на amount
@@ -121,12 +120,38 @@ function getWins() {
 
 function addWin() {
     global.playerData.wins = getWins() + 1
+    addZoneWin(currentZoneId())
     playerDataSave()
     return global.playerData.wins
 }
 
 function chestGoldAmount() {
     return CHEST_GOLD_MIN + irandom(CHEST_GOLD_RANGE)
+}
+
+//// Найденные слабости врагов — по типу врага, сохраняются между боями
+
+function discoveredWeaknessStore() {
+    if (!variable_struct_exists(global.playerData, "discoveredWeaknesses")) { global.playerData.discoveredWeaknesses = {} }
+    return global.playerData.discoveredWeaknesses
+}
+
+function weaknessIsDiscovered(kind, statusName) {
+    var store = discoveredWeaknessStore()
+    var kindKey = string(kind)
+    if (!variable_struct_exists(store, kindKey)) { return false }
+    return store[$ kindKey][$ string(statusName)] ?? false
+}
+
+function markWeaknessDiscovered(kind, statusName) {
+    if (kind == EnemyKind.None) { return }
+    var store = discoveredWeaknessStore()
+    var kindKey = string(kind)
+    if (!variable_struct_exists(store, kindKey)) { store[$ kindKey] = {} }
+    var statusKey = string(statusName)
+    if (store[$ kindKey][$ statusKey] ?? false) { return }
+    store[$ kindKey][$ statusKey] = true
+    playerDataSave()
 }
 
 function tutorialIsDone() {
@@ -149,12 +174,27 @@ function markDeckTutorialDone() {
     playerDataSave()
 }
 
+function storyFlagSeen(flagName) {
+    if (!variable_struct_exists(global.playerData, "storySeen")) { return false }
+    return global.playerData.storySeen[$ flagName] ?? false
+}
+
+function storyMarkSeen(flagName) {
+    if (!variable_struct_exists(global.playerData, "storySeen")) { global.playerData.storySeen = {} }
+    global.playerData.storySeen[$ flagName] = true
+    playerDataSave()
+}
+
+function playerSaveFile() {
+    return variable_global_exists("activeSaveFile") ? global.activeSaveFile : PLAYER_SAVE_FILE
+}
+
 // Сохранить данные о пользователе на устройство
 function playerDataSave() {
     var stringPlayerData = json_stringify(global.playerData)
     var bufPlayerData = buffer_create(string_byte_length(stringPlayerData) + 1, buffer_fixed, 1)
     buffer_write(bufPlayerData, buffer_string, stringPlayerData)
-    buffer_save(bufPlayerData, PLAYER_SAVE_FILE)
+    buffer_save(bufPlayerData, playerSaveFile())
     buffer_delete(bufPlayerData)
 }
 

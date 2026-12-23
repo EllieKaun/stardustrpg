@@ -121,6 +121,19 @@ function testBattleEncounter() {
     var config = testBattleSetup()
     var encounter = makeEncounter(testCreators(config.enemies), config[$ "reward"] ?? forestRewardPool())
     encounter.raw = config[$ "exactStats"] ?? true
-    if (variable_struct_exists(config, "heroes")) { encounter.heroCreators = testCreators(config.heroes) }
+    if (variable_struct_exists(config, "heroes")) { encounter.mode = new TestBattleMode(testCreators(config.heroes)) }
     return encounter
+}
+
+function TestBattleMode(heroCreators) : StoryBattleMode() constructor {
+    self.heroCreators = heroCreators
+
+    static createHeroes = function() {
+        var units = []
+        for (var creatorIndex = 0; creatorIndex < array_length(self.heroCreators); creatorIndex++) {
+            var createUnit = self.heroCreators[creatorIndex]
+            array_push(units, createUnit())
+        }
+        return units
+    }
 }

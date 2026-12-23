@@ -1,5 +1,6 @@
 name = ""
 isActive = false
+selectionStarsFrame = 0 // кадр звёзд вокруг выделенного персонажа
 isTarget = false
 themeColor = c_fuchsia
 
@@ -9,6 +10,7 @@ mana = 0
 maxMana = 0
 energy = 0
 maxEnergy = 0
+nextTurnEnergy = 0 // энергия от союзника в начале хода
 
 // Заморозка анимации на паузе
 pauseFrozen = false
@@ -36,6 +38,11 @@ effects = []
 weaknesses = []
 strengths = []
 effectNotifications = []
+reviveCharges = 0 // запас авто-воскрешений
+spriteActionRevive = ressurection
+cardPlayedFrame = -1
+hitFlash = 0 // сила белой вспышки при ударе, 1 -> 0
+hitFlashUniform = shader_get_uniform(shHitFlash, "u_flash")
 ingredients = [] // ингредиенты
 parts = 0
 activeIngredient = undefined // текущий ингредиент
@@ -47,7 +54,11 @@ disappearing = false
 disappearTimer = 0
 gone = false
 destroyWhenGone = false // марионетку убрали из боя, удалить после растворения
-disappearSurf = -1
+dissolveMaskSampler = shader_get_sampler_index(shDissolve, "u_mask")
+dissolveSpriteUV = shader_get_uniform(shDissolve, "u_spriteUV")
+dissolveSpriteTrim = shader_get_uniform(shDissolve, "u_spriteTrim")
+dissolveMaskUV = shader_get_uniform(shDissolve, "u_maskUV")
+dissolveMaskTrim = shader_get_uniform(shDissolve, "u_maskTrim")
 disappearMaskSpr = sprDisappear 
 
 // Спрайты
@@ -63,55 +74,55 @@ spriteActionKO = sprLanaBattleKO
 // Коллбэк
 actionCallback = undefined
 
-function changeActionState(state, callback, spriteOverride = noone) {
+function actionSprite(state) {
+    switch (state) {
+        case StarriorStates.Attack: return spriteActionAttack
+        case StarriorStates.Cast: return spriteActionCast
+        case StarriorStates.Spell: return spriteActionSpell
+        case StarriorStates.Spawn: return spriteActionSpawn
+        case StarriorStates.Dance: return spriteActionDance
+        case StarriorStates.KnockOut: return spriteActionKO
+        case StarriorStates.Revive: return spriteActionRevive
+    }
+    return spriteActionIdle
+}
+
+function changeActionState(state, callback = undefined, spriteOverride = noone) {
+    var interrupted = actionCallback
     actionState = state
     actionCallback = callback
 
-    switch (actionState) {
-        case StarriorStates.Idle:
-            sprite_index = spriteActionIdle
-        break
-        case StarriorStates.Attack:
-            sprite_index = spriteActionAttack
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Cast:
-            sprite_index = spriteActionCast
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Spell:
-            sprite_index = spriteActionSpell
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Spawn:
-            sprite_index = spriteActionSpawn
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.Dance:
-            sprite_index = spriteActionDance
-            image_index = 0
-            image_speed = 1
-        break
-        case StarriorStates.KnockOut:
-            sprite_index = spriteActionKO
-            image_index = 0;
-            if image_number > 1 {
-                image_speed = 1
-            } else {
-                image_speed = 0
-            }
-        break
-    }
+    sprite_index = (spriteOverride != noone) ? spriteOverride : actionSprite(state)
+    image_index = 0
+    image_speed = (state == StarriorStates.KnockOut && image_number <= 1) ? 0 : 1
 
-    if (spriteOverride != noone) {
-        sprite_index = spriteOverride
-        image_index = 0
-        image_speed = 1
-    }
+    if (!is_undefined(interrupted)) { interrupted() }
+}
+
+function finishAction() {
+    var callback = actionCallback
+    actionCallback = undefined
+    changeActionState(StarriorStates.Idle)
+    if (!is_undefined(callback)) { callback() }
+}
+
+function drawDissolving() {
+    var maskFrame = clamp(floor(disappearTimer), 0, sprite_get_number(disappearMaskSpr) - 1)
+    var spriteUvs = sprite_get_uvs(sprite_index, image_index)
+    var maskUvs = sprite_get_uvs(disappearMaskSpr, maskFrame)
+    var spriteW = sprite_get_width(sprite_index)
+    var spriteH = sprite_get_height(sprite_index)
+    var maskW = sprite_get_width(disappearMaskSpr)
+    var maskH = sprite_get_height(disappearMaskSpr)
+
+    shader_set(shDissolve)
+    texture_set_stage(dissolveMaskSampler, sprite_get_texture(disappearMaskSpr, maskFrame))
+    shader_set_uniform_f(dissolveSpriteUV, spriteUvs[0], spriteUvs[1], spriteUvs[2], spriteUvs[3])
+    shader_set_uniform_f(dissolveSpriteTrim, spriteUvs[4] / spriteW, spriteUvs[5] / spriteH, spriteUvs[6], spriteUvs[7])
+    shader_set_uniform_f(dissolveMaskUV, maskUvs[0], maskUvs[1], maskUvs[2], maskUvs[3])
+    shader_set_uniform_f(dissolveMaskTrim, maskUvs[4] / maskW, maskUvs[5] / maskH, maskUvs[6], maskUvs[7])
+    draw_self()
+    shader_reset()
 }
 
 function getOriginalDeck() {
@@ -142,6 +153,14 @@ function applyDamage(value, big = false) {
     value -= absorbed
 
     hp -= value
+    if (value > 0) { hitFlash = 1 }
+    if (hp <= 0 && reviveCharges > 0) {
+        reviveCharges -= 1
+        hp = round(maxHp * REVIVE_HP_SHARE)
+        array_resize(effects, 0) // удаление статусов при смерти
+        changeActionState(StarriorStates.Revive, undefined)
+        playSfx(HealMagic, 1, false)
+    }
     if hp <= 0 && actionState != StarriorStates.KnockOut {
         changeActionState(StarriorStates.KnockOut, undefined)
     }
@@ -153,10 +172,7 @@ function applyDamage(value, big = false) {
     }
     var spawnX = irandom_range(bbox_left, bbox_right)
     var spawnY = irandom_range(bbox_top, bbox_bottom)
-    if (big) {
-        drawDamageNumber((bbox_left + bbox_right) * 0.5, bbox_top - 20, loc("battle.weak"), c_orange, 0, WEAK_SPOT_LABEL_TEXT_SCALE)
-    }
-    drawDamageNumber(spawnX, spawnY, value, c_red, 0, big ? WEAK_SPOT_DAMAGE_TEXT_SCALE : 1)
+    drawDamageNumber(spawnX, spawnY, value, c_red, 0, big ? WEAK_SPOT_DAMAGE_TEXT_SCALE : 1, big ? loc("battle.weak") : "")
 }
 
 function applyHeal(value) {
@@ -188,12 +204,24 @@ function isKO() {
     return hp <= 0
 }
 
+// Эффект, который сработал в фазе применения урона (взрыв бомбы, авто-воскрешение)
+function showTriggeredEffect(effect, scale = 1) {
+    var wasSuppressed = global.suppressEffectVisual
+    global.suppressEffectVisual = false
+    var visualizer = showEffectNotification(effect, EffectVisualizerType.AnimationEnd, 1)
+    global.suppressEffectVisual = wasSuppressed
+    if (visualizer != noone) {
+        visualizer.image_xscale = scale
+        visualizer.image_yscale = scale
+    }
+}
+
 function showEffectNotification(effect, dismissMode, duration) {
-    if (global.suppressEffectVisual) { return } // фаза применения
+    if (global.suppressEffectVisual) { return noone } // фаза применения
     if (variable_instance_exists(effect, "sound") && effect.sound != noone) {
         playSfx(effect.sound, 1, false)
     }
-    if !variable_instance_exists(effect, "sprite") { return }
+    if !variable_instance_exists(effect, "sprite") { return noone }
     var visualizer = instance_create_depth(x, y, depth - 1, oEffectVisualizer)
     visualizer.sprite_index = effect.sprite
     visualizer.image_speed = 1
@@ -204,4 +232,5 @@ function showEffectNotification(effect, dismissMode, duration) {
     if (dismissMode == EffectVisualizerType.TimeBased) {
         visualizer.alarm[0] = duration * game_get_speed(gamespeed_fps)
     }
+    return visualizer
 }

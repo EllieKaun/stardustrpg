@@ -1,3 +1,12 @@
+function createHeroStarrior(character) {
+    switch (character) {
+        case Characters.Viv: return createViv()
+        case Characters.Safar: return createSafar()
+        case Characters.Fox: return createFox()
+        default: return createLana()
+    }
+}
+
 function createLana(){
     var starrior = createStarrior("Lana",    
             sprLanaBattleIdle, 
@@ -16,9 +25,12 @@ function createLana(){
             10,
             2,
             1,
-            playerDeckFor(Characters.Lana)
+            playerDeckFor(Characters.Lana),
+            [ StatusNames.Bomb ],
+            [ StatusNames.StarEnergy ]
     )
     starrior.themeColor = make_color_rgb(105, 93, 164)
+    starrior.weakSpotImpactSprite = sprWeakSpotLana
     starrior.portrait = sprCharacterPanelLanaHead
     return starrior
 }
@@ -103,9 +115,12 @@ function createViv(){
         4,
         1,
         2,
-        playerDeckFor(Characters.Viv)
+        playerDeckFor(Characters.Viv),
+        [ StatusNames.Freeze ],
+        [ StatusNames.Bleeding ]
     )
     starrior.themeColor = make_color_rgb(199, 9, 151)
+    starrior.weakSpotImpactSprite = sprWeakSpotViv
     starrior.portrait = sprCharacterPanelVivHead
     return starrior
 }

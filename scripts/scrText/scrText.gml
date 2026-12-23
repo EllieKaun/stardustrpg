@@ -1,7 +1,8 @@
 //// Текстовые хелперы: шрифтовая лесенка, подбор размера, перенос и отрисовка
 
 function uiFontInit() {
-    var candidates = ["fnUI_7","fnUI_8", "fnUI_9", "fnUI_10", "fnUI_12", "fnUI_14", "fnUI_15", "fnUI_16", "fnUI_17", "fnUI_18", "fnUI_20", "fnUI_24", "fnUI_28", "fnUI_32", "fnUI_40", "fnUI_48", "fnUI"]
+    // Один пиксельный шрифт (Pixellari), только кратные нативным 16 px размеры, чтобы не мылился
+    var candidates = ["fnPix_16", "fnPix_32", "fnPix_48", "fnPix_64", "fnPix_80", "fnPix_96"]
     var ladder = []
     var prevFont = draw_get_font()
     for (var index = 0; index < array_length(candidates); index++) {
@@ -12,8 +13,8 @@ function uiFontInit() {
         }
     }
     if (array_length(ladder) == 0) {
-        draw_set_font(fnUI_24)
-        array_push(ladder, { font: fnUI_24, lineH: max(1, string_height("0")) })
+        draw_set_font(fnPix_16)
+        array_push(ladder, { font: fnPix_16, lineH: max(1, string_height("0")) })
     }
     if (prevFont >= 0) { draw_set_font(prevFont) }
     array_sort(ladder, function(first, second) { return first.lineH - second.lineH })
@@ -57,6 +58,27 @@ function uiTextScale(text, targetH, maxW) {
     return 1
 }
 
+// Общий размер для группы подписей (табы): берём самую тесную и подгоняем под неё остальные
+// Возвращает { font, scale } и сразу ставит этот шрифт
+function uiTextFitCommon(texts, targetH, maxW) {
+    var common = undefined
+    for (var textIndex = 0; textIndex < array_length(texts); textIndex++) {
+        var textScale = uiTextScale(texts[textIndex], targetH, maxW)
+        var lineHeight = string_height("0") * textScale
+        if (common == undefined || lineHeight < common.lineHeight) {
+            common = { font: global.uiFontCurrent, scale: textScale, lineHeight: lineHeight }
+        }
+    }
+    if (common == undefined) { return { font: uiFont(), scale: 1 } }
+    draw_set_font(common.font)
+    for (var textIndex = 0; textIndex < array_length(texts); textIndex++) {
+        var textWidth = string_width(texts[textIndex]) * common.scale
+        if (textWidth > maxW) { common.scale *= maxW / max(1, textWidth) }
+    }
+    global.uiFontCurrent = common.font
+    return { font: common.font, scale: common.scale }
+}
+
 // Ручной перенос строк под ширину maxW текущим шрифтом
 function wrapTextToWidth(text, maxW) {
     var wrappedText = ""
@@ -88,39 +110,73 @@ function wrapTextToWidth(text, maxW) {
     return wrappedText
 }
 
+// Во сколько раз текст должен стать крупнее, чтобы ради этого взять дробный масштаб
+#macro TEXT_FIT_SCALED_GAIN 1.25
+#macro TEXT_FIT_SCALE_STEPS 7
+
+// Наибольший масштаб текущего шрифта, при котором текст с переносами влезает в область
+function fitTextScaled(text, areaW, areaH) {
+    var low = 0
+    var high = 1
+    var fitted = undefined
+    for (var step = 0; step < TEXT_FIT_SCALE_STEPS; step++) {
+        var textScale = (low + high) / 2
+        var wrapped = wrapTextToWidth(text, areaW / textScale)
+        if (string_width(wrapped) * textScale <= areaW && string_height(wrapped) * textScale <= areaH) {
+            fitted = { scale: textScale, text: wrapped }
+            low = textScale
+        } else {
+            high = textScale
+        }
+    }
+    if (fitted != undefined) { return fitted }
+    var wrappedText = wrapTextToWidth(text, areaW)
+    return {
+        scale: min(1, areaW / max(1, string_width(wrappedText)), areaH / max(1, string_height(wrappedText))),
+        text: wrappedText
+    }
+}
+
 // Подбор шрифта под область
-function fitWrappedText(text, areaW, areaH, maxLineH = 1000000) {
+function fitWrappedText(text, areaW, areaH, maxLineH = 1000000, allowScaled = false) {
     if (!variable_global_exists("uiFontLadder")) { uiFontInit() }
     var ladder = global.uiFontLadder
     var prevFont = draw_get_font()
     var best = undefined
-    var fallback = undefined
-    var fallbackSize = -1
+    var bestLineH = 0
     for (var index = 0; index < array_length(ladder); index++) {
-        if (ladder[index].lineH > maxLineH && (best != undefined || fallback != undefined)) { break }
-        draw_set_font(ladder[index].font)
+        var entry = ladder[index]
+        if (entry.lineH > maxLineH && best != undefined) { break }
+        draw_set_font(entry.font)
         var wrapped = wrapTextToWidth(text, areaW)
-        var textWidth = string_width(wrapped)
-        var textHeight = string_height(wrapped)
-        if (textWidth <= areaW && textHeight <= areaH) {
-            best = { font: ladder[index].font, scale: 1, text: wrapped }
+        if (string_width(wrapped) <= areaW && string_height(wrapped) <= areaH) {
+            best = { font: entry.font, scale: 1, text: wrapped }
+            bestLineH = entry.lineH
             continue
         }
-        var fitScale = min(1, min(areaW / max(1, textWidth), areaH / max(1, textHeight)))
-        var effective = fitScale * ladder[index].lineH // итоговая высота строки на экране
-        if (effective >= fallbackSize) {
-            fallbackSize = effective
-            fallback = { font: ladder[index].font, scale: fitScale, text: wrapped }
+        // первый невлезший размер: дальше шрифты только крупнее
+        if (best == undefined || allowScaled) {
+            var scaled = fitTextScaled(text, areaW, areaH)
+            if (best == undefined || scaled.scale * entry.lineH >= bestLineH * TEXT_FIT_SCALED_GAIN) {
+                best = { font: entry.font, scale: scaled.scale, text: scaled.text }
+            }
         }
+        break
     }
     draw_set_font(prevFont)
-    return best ?? fallback
+    return best
 }
 
 function drawUiText(textX, textY, text, targetHeight, maxWidth = 1000000) {
     var textScale = uiTextScale(text, targetHeight, maxWidth)
     draw_text_transformed(floor(textX), floor(textY), text, textScale, textScale, 0)
     return textScale
+}
+
+// Цифры и заглавные буквы стоят в строке шрифта выше середины
+#macro TEXT_INK_SHIFT (3 / 32)
+function textInkShift(textScale) {
+    return string_height("0") * textScale * TEXT_INK_SHIFT
 }
 
 // Чуть более жирный текст: рисуем дважды со смещением вдоль оси X карты

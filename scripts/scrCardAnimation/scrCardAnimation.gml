@@ -49,8 +49,8 @@ function defaultCardAnimConfig() {
         toX: undefined, // undefined - центр GUI
         toY: undefined,
         toAngle: 0,
-        scaleFrom: 1.12,
-        scaleTo: 1.12,
+        scaleFrom: HAND_SELECTED_SCALE,
+        scaleTo: HAND_SELECTED_SCALE,
         path: pathArc,
         arcHeight: 120,
         ease: easeOutQuad,
@@ -301,58 +301,75 @@ function drawCircleSparkle(centerX, centerY, outerRadius, rotation, alphaValue, 
 }
 
 
-//  Геометрия стола
+//  Геометрия стола и руки
+// Все размеры в координатах GUI
+
+#macro HAND_ARC_LIFT 2 // на сколько px приподнимается каждая карта от центра к краям
+#macro HAND_ARC_TILT 5 // градусы наклона на каждый шаг от центральной карты
+#macro HAND_SELECTED_LIFT 6 // подъём выбранной карты
+#macro HAND_SELECTED_SCALE 1.12
+
 function cardDeskGeometry() {
-    // координаты GUI
     var screenWidth = display_get_gui_width()
     var screenHeight = display_get_gui_height()
     var guiScaleFactor = guiScale()
 
     var deskH = screenHeight / 3
-    var cardSpacing = 6 * guiScaleFactor
-    var cardH = deskH - (5 + 3) * guiScaleFactor
-    var cardW = cardH * 2 / 3
-    var deskW = cardW * maxCardsOnDeskNumber + cardSpacing * (maxCardsOnDeskNumber + 1)
-    var startX = (screenWidth - deskW) / 2
-    var startY = screenHeight - deskH
+    var slotSpacing = 6 * guiScaleFactor
+    var slotH = deskH - (5 + 3) * guiScaleFactor
+    var slotW = slotH * 2 / 3
+    var deskW = slotW * maxCardsOnDeskNumber + slotSpacing * (maxCardsOnDeskNumber + 1)
+    var deskX = (screenWidth - deskW) / 2
+    var deskY = screenHeight - deskH
 
-    var vPad = 8 * guiScaleFactor
-    var drawCardH = deskH - vPad * 2
+    var drawCardH = deskH - 8 * guiScaleFactor * 2
     var drawCardW = drawCardH * 2 / 3
 
     return {
+        deskX: deskX, deskY: deskY,
         deskW: deskW, deskH: deskH,
         drawCardW: drawCardW, drawCardH: drawCardH,
-        handCenterX: startX + deskW / 2,
-        handCenterY: startY + deskH / 2 + deskH * 0.08
+        handCenterX: deskX + deskW / 2,
+        handCenterY: deskY + deskH / 2 + deskH * 0.08
     }
 }
 
-function selectedCardTransform() {
+// Положение карты i в руке из handCount карт
+// offsetFromMiddle — расстояние в слотах от центральной карты
+// spread — шаг между центрами карт
+function handSlotTransform(i, handCount, isSelected = false) {
     var geometry = cardDeskGeometry()
-    var guiScaleFactor = display_get_gui_width() / guiBaseWidth()
-    var hand = selectedCharacter.getCardsInHand()
-    var handCount = min(array_length(hand), maxCardsOnDeskNumber)
+    var guiScaleFactor = guiScale()
     var spread = min(geometry.drawCardW * 0.8, (geometry.deskW - geometry.drawCardW) / max(1, handCount))
-    var middleIndex  = (handCount - 1) / 2
-    var offsetFromMiddle  = selectedCard - middleIndex
-    var arcLift = 2 * guiScaleFactor
-    return {
+    var offsetFromMiddle = i - (handCount - 1) / 2
+
+    var slot = {
         x: geometry.handCenterX + offsetFromMiddle * spread,
-        y: geometry.handCenterY - abs(offsetFromMiddle) * arcLift - 6 * guiScaleFactor,
-        angle: 0,
+        y: geometry.handCenterY - abs(offsetFromMiddle) * HAND_ARC_LIFT * guiScaleFactor,
+        angle: -offsetFromMiddle * HAND_ARC_TILT,
+        scale: 1,
         w: geometry.drawCardW,
         h: geometry.drawCardH
     }
+    if (isSelected) {
+        slot.y -= HAND_SELECTED_LIFT * guiScaleFactor
+        slot.angle = 0
+        slot.scale = HAND_SELECTED_SCALE
+    }
+    return slot
 }
 
-// Общий запуск анимации карты: from — стартовый transform {x, y, angle, w, h}
+function selectedCardTransform() {
+    var handCount = min(array_length(selectedCharacter.getCardsInHand()), maxCardsOnDeskNumber)
+    return handSlotTransform(selectedCard, handCount, true)
+}
+
+// Общий запуск анимации карты
 function spawnCardAnim(card, from, cfg, onDone) {
     cfg.particles.color = categoryColor(cardCategoryOf(card))
     cfg.particles.draw  = drawStarSparkle
 
     changeBattleState(BattleStates.CardAnimating)
-    animatingCard = card
 
     var anim = new CardPlayAnim(
         card,
@@ -380,42 +397,32 @@ function playCardAnimated(card, caster, targets, cfg) {
     anim.targets = targets
 }
 
-function handSlotTransform(i, handCount) {
-    var geometry = cardDeskGeometry()
-    var guiScaleFactor = display_get_gui_width() / guiBaseWidth()
-    var spread = min(geometry.drawCardW * 0.8, (geometry.deskW - geometry.drawCardW) / max(1, handCount))
-    var middleIndex = (handCount - 1) / 2
-    var offsetFromMiddle = i - middleIndex
-    var arcLift = 2 * guiScaleFactor
-    var arcTilt = 5
+// Стопка колоды в правом нижнем углу
+function deckPileGeometry() {
+    var guiScaleFactor = guiScale()
+    var deckH = display_get_gui_height() / 3 * 0.7
+    var deckW = deckH * sprite_get_width(CardBack) / sprite_get_height(CardBack)
+    var margin = 8 * guiScaleFactor
     return {
-        x: geometry.handCenterX + offsetFromMiddle * spread,
-        y: geometry.handCenterY - abs(offsetFromMiddle) * arcLift,
-        angle: -offsetFromMiddle * arcTilt,
-        w: geometry.drawCardW,
-        h: geometry.drawCardH
+        x: display_get_gui_width() - margin - deckW,
+        bottomY: display_get_gui_height() - margin,
+        w: deckW, h: deckH,
+        step: 2 * guiScaleFactor
     }
 }
 
-function deckPileTopCenter(deckCount) {
-    var screenWidth = display_get_gui_width()
-    var screenHeight = display_get_gui_height()
-    var guiScaleFactor = guiScale()
-    var cardDeskHeight = screenHeight / 3
-    var deckH = cardDeskHeight * 0.7
-    var deckScale = deckH / sprite_get_height(CardBack)
-    var deckW = sprite_get_width(CardBack) * deckScale
-    var deckMargin = 8 * guiScaleFactor
-    var deckStep = 2 * guiScaleFactor
-    var deckX = screenWidth - deckMargin - deckW
-    var deckBottomY = screenHeight - deckMargin
-    var i = max(0, deckCount - 1)
-    var topCardX = deckX - i * deckStep
-    var topCardY = deckBottomY - deckH - i * deckStep
-    return { x: topCardX + deckW * 0.5, y: topCardY + deckH * 0.5 }
+// Левый верхний угол карты с номером i в стопке
+function deckPileCardPos(pile, i) {
+    return { x: pile.x - i * pile.step, y: pile.bottomY - pile.h - i * pile.step }
 }
 
-// Можно ли добрать карту в начале хода (герой, не в стане, есть колода, рука не полна)
+function deckPileTopCenter(deckCount) {
+    var pile = deckPileGeometry()
+    var top = deckPileCardPos(pile, max(0, deckCount - 1))
+    return { x: top.x + pile.w * 0.5, y: top.y + pile.h * 0.5 }
+}
+
+// Можно ли добрать карту в начале хода
 function canDrawCardForTurn(character) {
     if (character.isEnemy || character.isPuppet) { return false }
     if (checkIfHasEffectType(character, EffectTypes.Stun)) { return false }
@@ -447,13 +454,21 @@ function beginDrawCardAnim(character) {
     })
 }
 
+// Летит ли карта прямо сейчас: такую не рисуем в руке
+// Проверяем все анимации, их может быть несколько (добор и розыгрыш)
+function cardIsAnimating(card) {
+    for (var animIndex = 0; animIndex < array_length(activeCardAnims); animIndex++) {
+        if (activeCardAnims[animIndex].card == card) { return true }
+    }
+    return false
+}
+
 // Обновление всех активных анимаций (вызывать каждый шаг)
 function updateCardAnims() {
     for (var i = array_length(activeCardAnims) - 1; i >= 0; i--) {
         activeCardAnims[i].update()
         if (activeCardAnims[i].finished()) { // долетела и звёзды погасли
             array_delete(activeCardAnims, i, 1)
-            animatingCard = noone
         }
     }
 }

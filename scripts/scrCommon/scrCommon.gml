@@ -1,5 +1,8 @@
 //// Константы и общие функции
 
+// Вступительная катсцена 
+#macro INTRO_CUTSCENE_VIDEO "cutscene_intro.mp4"
+
 // Сундуки
 #macro CHEST_MAX_COUNT 5 // максимальное количество сундуков на карте
 #macro CHEST_MIN_DISTANCE 180 // минимальная дистанция между сундуками
@@ -18,14 +21,14 @@
 
 // Шрифты
 
-#macro UI_FONT_STACK [fnUI_48, fnUI_32, fnUI_24, fnUI_16, fnUI_14, fnUI_12, fnUI_10, fnUI_9, fnUI_8, fnUI_7]
-#macro UI_TAB_FONT_STACK [fnUI_48, fnUI_32, fnUI_24, fnUI_16, fnUI_14, fnUI_12, fnUI_10, fnUI_8]
+#macro UI_FONT_STACK [fnPix_96, fnPix_80, fnPix_64, fnPix_48, fnPix_32, fnPix_16]
+#macro UI_TAB_FONT_STACK [fnPix_96, fnPix_80, fnPix_64, fnPix_48, fnPix_32, fnPix_16]
 
 //// Хелперы
 
 // Препятсвия
 function worldObstacles() {
-    return [oWall, oTree1, oTree2, oTree3, oTree4, oTree5, oStump]
+    return [oWall, oTree1, oTree2, oTree3, oTree4, oTree5, oStump, oHouse]
 }
 
 // Затемнение всего GUI
@@ -42,6 +45,11 @@ function stepTowardsPoint(fromX, fromY, toX, toY, maxStep) {
     if (distance <= 0) { return { x: 0, y: 0 } }
     var stepLength = min(maxStep, distance)
     return { x: (toX - fromX) / distance * stepLength, y: (toY - fromY) / distance * stepLength }
+}
+
+function approach(current, target, amount) {
+    if (current < target) { return min(current + amount, target) }
+    return max(current - amount, target)
 }
 
 // Проверка подтверждения enter space
@@ -79,6 +87,22 @@ function applyEnemyStatBonus(enemy, points, weights = undefined) {
     enemy.intelligence += points * w.intelligence
     enemy.hp += points * w.hp
     enemy.maxHp += points * w.maxHp
+    roundEnemyHp(enemy)
+}
+
+function roundEnemyHp(enemy) {
+    enemy.hp = max(1, round(enemy.hp))
+    enemy.maxHp = max(1, round(enemy.maxHp))
+}
+
+// Умножить статы врага на множитель этапа
+function applyEnemyStatScale(enemy, mult) {
+    var stats = variable_struct_get_names(mult)
+    for (var i = 0; i < array_length(stats); i++) {
+        var stat = stats[i]
+        variable_instance_set(enemy, stat, variable_instance_get(enemy, stat) * mult[$ stat])
+    }
+    roundEnemyHp(enemy)
 }
 
 // Раннер анимация и действий после их проигрывания
@@ -212,6 +236,14 @@ function stepWaitBars(targets) {
 
 // инициализация глобальных переменных игры
 function initGameGlobals() {
+    initSessionGlobals()
+
+     if (!instance_exists(oLighting)) { instance_create_depth(0, 0, -100000, oLighting) }
+     if (!instance_exists(oFireflyManager)) { instance_create_depth(0, 0, 0, oFireflyManager) }
+}
+
+// только переменные, без объектов мира
+function initSessionGlobals() {
     global.safarJoined = (questSpearState() == QuestSpearState.Completed)
     global.foxJoined = (questFoxState() == QuestFoxState.Completed)
     global.walkSound = asset_get_index("GrassWalk")
@@ -225,12 +257,9 @@ function initGameGlobals() {
 
     global.deckTutorialStage = DeckTutorialStage.Inactive
 
-    global.battleNoFlee = false
     global.carrierExists = {}
     global.battleCauldronStolen = false
     global.battleIsNight = false // снимается на входе в бой
-    global.battleIsIgnited = false // ставит ignite-враг на триггере боя
-    global.battleEnemyFirst = false // враги ходят первыми
 
     global.mpGrid = -1
     global.battleSection = 1
@@ -247,14 +276,11 @@ function initGameGlobals() {
     global.timeOfDay = 0.5 // Полдень
     global.timeSpeed = 1 / 360 // Скорость  движения времени
     global.timePaused = false // Можно остановить изменение времени
-    
-     if (!instance_exists(oLighting)) { instance_create_depth(0, 0, -100000, oLighting) }
-     if (!instance_exists(oFireflyManager)) { instance_create_depth(0, 0, 0, oFireflyManager) }
 }
 
 function startTransition(targetRoom) {
     with (oTransition) {
         target_room = targetRoom
-        state = "fade_out"
+        state = TransitionState.FadeOut
     }
 }

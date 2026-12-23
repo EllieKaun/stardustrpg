@@ -41,7 +41,7 @@ function initBattleStates() {
         var hoveredCard = -1
         for (var i = array_length(cardHitRects) - 1; i >= 0; i--) {
             var hitRect = cardHitRects[i]
-            if (pointInRotatedRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.w, hitRect.h, hitRect.angle)) {
+            if (pointInRotatedRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.width, hitRect.height, hitRect.angle)) {
                 hoveredCard = hitRect.index
                 break
             }
@@ -57,7 +57,7 @@ function initBattleStates() {
         } else {
             for (var i = 0; i < array_length(menuHitRects); i++) {
                 var hitRect = menuHitRects[i]
-                if (pointInRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.w, hitRect.h)) {
+                if (pointInRect(input.guiX, input.guiY, hitRect.x, hitRect.y, hitRect.width, hitRect.height)) {
                     if (input.clicked) { doMenuAction(hitRect.action) }
                     break
                 }
@@ -177,12 +177,18 @@ function initBattleStates() {
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.Reentrant] = true
-    stateDef[StateHook.OnEnter] = method(self, function() { alarm_set(ENEMYS_TURN, game_get_speed(gamespeed_fps) * 2) })
+    stateDef[StateHook.OnEnter] = method(self, function() {
+        opponentPlay = undefined
+        alarm_set(ENEMYS_TURN, game_get_speed(gamespeed_fps) * 2)
+    })
     battleStates[BattleStates.EnemysTurn] = stateDef
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.Reentrant] = true
-    stateDef[StateHook.OnEnter] = method(self, function() { alarm_set(PUPPET_TURN, game_get_speed(gamespeed_fps) * 2) })
+    stateDef[StateHook.OnEnter] = method(self, function() {
+        opponentPlay = undefined
+        alarm_set(PUPPET_TURN, game_get_speed(gamespeed_fps) * 2)
+    })
     battleStates[BattleStates.PuppetTurn] = stateDef
 
     stateDef = array_create(StateHook.Count, undefined)
@@ -195,27 +201,13 @@ function initBattleStates() {
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.OnEnter] = method(self, function() {
-        var pick = method(self, function(card) {
-            unlockCard(card.cardRef.id, card.cardRef.rarity, 1)
-            analyticsReward(card.cardRef.id, card.cardRef.rarity, "battle")
-            playerDataSave()
-            returnToOverworld()
-        })
-        var leave = method(self, function() { returnToOverworld() })
-        modalOpen(modalCardChoice(rewardChoices, pick, leave))
+        global.battleEncounter.mode.onWin()
     })
     battleStates[BattleStates.Victory] = stateDef
 
     stateDef = array_create(StateHook.Count, undefined)
     stateDef[StateHook.OnEnter] = method(self, function() {
-        loseAllGold()
-        analyticsDefeat() // аналитика: поражение в бою
-        var retry = method(self, function() { retryBattle() })
-        var exitToWorld = method(self, function() { returnToOverworld() })
-        modalOpen(modalConfirm(loc("ui.gameover"), loc("ui.gameoverText"), [
-            { label: loc("ui.exit"), onSelect: exitToWorld },
-            { label: loc("ui.retry"), onSelect: retry }
-        ], { tag: "gameOver", initialCursor: 1, textMaxLineH: MODAL_RESULT_TEXT_LINE_H }))
+        global.battleEncounter.mode.onLose()
     })
     battleStates[BattleStates.GameOver] = stateDef
 
@@ -227,7 +219,7 @@ function initBattleStates() {
             loc("battle.fleeTitle"),
             loc("battle.fleeLose") + string(battleFleePenalty()),
             [{ label: loc("ui.no"), onSelect: backToPlay }, { label: loc("ui.yes"), onSelect: flee }],
-            { canCancel: true, onCancel: backToPlay, titleSize: 1.2, buttonW: 52, buttonH: 18, textMaxLineH: 15 }
+            { canCancel: true, onCancel: backToPlay, textMaxLineHeight: 15 }
         ))
     })
     battleStates[BattleStates.RunConfirm] = stateDef
@@ -253,28 +245,28 @@ function initBattleStates() {
         var shuffleX = rightEdge
         var shuffleY = centerY - rightStackH * 0.5
         drawMenuBadge(shuffleX, shuffleY, badgeScale, loc("battle.shuffle"), "S", true, colMain, colPanel)
-        array_push(menuHitRects, { x: shuffleX, y: shuffleY, w: shuffleSize.w, h: shuffleSize.h, action: BattleMenuAction.Shuffle })
+        array_push(menuHitRects, { x: shuffleX, y: shuffleY, width: shuffleSize.w, height: shuffleSize.h, action: BattleMenuAction.Shuffle })
 
         var infoX = rightEdge
         var infoY = shuffleY + shuffleSize.h + badgeGap
         drawMenuBadge(infoX, infoY, badgeScale, loc("battle.info"), "I", true, colMain, colPanel)
-        array_push(menuHitRects, { x: infoX, y: infoY, w: infoSize.w, h: infoSize.h, action: BattleMenuAction.Info })
+        array_push(menuHitRects, { x: infoX, y: infoY, width: infoSize.w, height: infoSize.h, action: BattleMenuAction.Info })
 
         var skipSize = menuBadgeSize(loc("battle.skip"), badgeScale)
-        var canFlee = !(variable_global_exists("battleNoFlee") && global.battleNoFlee)
+        var canFlee = global.battleEncounter.canFlee
         var leftStackH = canFlee ? (runSize.h + badgeGap + skipSize.h) : skipSize.h
         var leftY = centerY - leftStackH * 0.5
 
         if (canFlee) {
             var runX = leftEdge - runSize.w
             drawMenuBadge(runX, leftY, badgeScale, loc("battle.run"), "R", false, colMain, colPanel)
-            array_push(menuHitRects, { x: runX, y: leftY, w: runSize.w, h: runSize.h, action: BattleMenuAction.Run })
+            array_push(menuHitRects, { x: runX, y: leftY, width: runSize.w, height: runSize.h, action: BattleMenuAction.Run })
             leftY += runSize.h + badgeGap
         }
 
         var skipX = leftEdge - skipSize.w
         drawMenuBadge(skipX, leftY, badgeScale, loc("battle.skip"), "P", false, colMain, colPanel)
-        array_push(menuHitRects, { x: skipX, y: leftY, w: skipSize.w, h: skipSize.h, action: BattleMenuAction.Skip })
+        array_push(menuHitRects, { x: skipX, y: leftY, width: skipSize.w, height: skipSize.h, action: BattleMenuAction.Skip })
     })
 
     drawCancelBadge = method(self, function() {
